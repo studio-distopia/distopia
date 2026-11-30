@@ -75,9 +75,9 @@
       <BlockTitle title="タグ一覧" />
       <div class="tags">
         {#each tags as tag (tag)}
-          <a class="tag" href={resolve(`search?w=${encodeURIComponent(tag)}`)}
-            ><div class="content"><p>{tag}</p></div></a
-          >
+          <a class="tag" href={resolve(`search?w=${encodeURIComponent(tag)}`)}>
+            <div class="content"><p>{tag}</p></div>
+          </a>
         {/each}
       </div>
     </div>

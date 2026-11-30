@@ -125,15 +125,19 @@
     <a
       href={resolve("/")}
       onclick={close}
-      aria-current={page.url.pathname === "/" ? "page" : undefined}>ホーム</a
+      aria-current={page.url.pathname === "/" ? "page" : undefined}
     >
+      ホーム
+    </a>
     {#each links as link (link.href)}
       <a
         href={link.href}
         onclick={close}
         aria-current={isCurrent(link.href) ? "page" : undefined}
-        rel={link.external ? "external" : undefined}>{link.label}</a
+        rel={link.external ? "external" : undefined}
       >
+        {link.label}
+      </a>
     {/each}
   </nav>
 {/if}
