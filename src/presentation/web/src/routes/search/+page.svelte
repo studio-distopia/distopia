@@ -123,12 +123,18 @@
       <button
         type="button"
         disabled={data.page <= 1}
-        onclick={() => goToPage(Math.min(data.page - 1, lastPage))}>前へ</button
+        onclick={() => goToPage(Math.min(data.page - 1, lastPage))}
       >
+        前へ
+      </button>
       <span>{data.page} / {lastPage}</span>
-      <button type="button" disabled={data.page >= lastPage} onclick={() => goToPage(data.page + 1)}
-        >次へ</button
+      <button
+        type="button"
+        disabled={data.page >= lastPage}
+        onclick={() => goToPage(data.page + 1)}
       >
+        次へ
+      </button>
     </nav>
   {/if}
 </Block>
