@@ -1,11 +1,21 @@
 <script lang="ts">
   import Footer from "#lib/components/Footer.svelte";
   import Header from "#lib/components/Header.svelte";
+  import { beforeNavigate } from "$app/navigation";
+  import { updated } from "$app/state";
   import "../app.css";
   import { onMount } from "svelte";
   import { Toaster } from "svelte-sonner";
 
   let { children, data } = $props();
+
+  // After a deploy the old build's chunks are gone, so a client-side navigation from a tab
+  // still running it fails to import them -- full-page navigate onto the new build instead.
+  beforeNavigate(({ willUnload, to }) => {
+    if (updated.current && !willUnload && to?.url) {
+      location.href = to.url.href;
+    }
+  });
 
   // AdSense auto ads inject nodes into the page; loading it before hydration makes Svelte's
   // hydration walk those foreign nodes and throw (HierarchyRequestError on appendChild).
