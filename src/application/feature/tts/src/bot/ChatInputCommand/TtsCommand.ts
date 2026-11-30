@@ -238,12 +238,18 @@ export class TtsCommand extends ChatInputCommandBase<Options> {
           "読み上げ中のボイスチャンネルに参加しているメンバーのみ終了できます。",
         );
       }
+      // leave() waits on the guild's lifecycle lock, which an in-flight join() can hold for
+      // ~20s while it waits for Ready -- defer first or the 3-second ack window lapses (10062).
+      const response = await interaction.deferReply({ withResponse: true });
       // Pass the authorized session: a /tts join that lands during the fetch above replaces it,
       // and that new session (possibly in another channel) must not be torn down by this call.
-      if (!(await leave(guild.id, this.core, session))) {
-        return embed("Red", "エラー", "読み上げの状態が変わったため、もう一度お試しください。");
-      }
-      return embed("Green", "読み上げ終了", "読み上げを終了しました。");
+      const left = await leave(guild.id, this.core, session);
+      await interaction.editReply({
+        embeds: left
+          ? embed("Green", "読み上げ終了", "読み上げを終了しました。").embeds
+          : embed("Red", "エラー", "読み上げの状態が変わったため、もう一度お試しください。").embeds,
+      });
+      return response;
     }
 
     if (subCommand === "voice" && typeof speakerId === "number") {
