@@ -70,7 +70,7 @@
     "@discordjs/voice": "catalog:",
     "@fontsource/inter": "5.3.0",
     "@fontsource/open-sans": "5.3.0",
-    "@qwik.dev/partytown": "0.14.5",
+    "@qwik.dev/partytown": "1.0.5",
     "@sentry/cli": "3.8.0",
     "@sentry/sveltekit": "11.4.0",
     "@standard-schema/spec": "catalog:",
