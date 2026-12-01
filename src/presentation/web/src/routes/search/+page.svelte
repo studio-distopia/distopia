@@ -51,6 +51,16 @@
     return setQuery({ p: page === 1 ? null : String(page) });
   }
 
+  function onPageKeydown(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    if (e.key !== "Enter") return;
+    const page = Math.min(Math.max(1, Math.trunc(e.currentTarget.valueAsNumber)), lastPage);
+    if (Number.isNaN(page)) {
+      e.currentTarget.value = String(data.page);
+      return;
+    }
+    e.currentTarget.value = String(page);
+    if (page !== data.page) void goToPage(page);
+  }
 
   function search(term: string) {
     return () => navigate({ ...latest, term });
@@ -153,7 +163,18 @@
       >
         前へ
       </button>
-      <span>{data.page} / {lastPage}</span>
+      <span>
+        <input
+          class="page-input"
+          type="number"
+          min="1"
+          max={lastPage}
+          value={data.page}
+          aria-label="ページ番号"
+          onkeydown={onPageKeydown}
+        />
+        / {lastPage}
+      </span>
       <button
         type="button"
         disabled={data.page >= lastPage}
@@ -195,6 +216,15 @@
     color: white;
     font-weight: 700;
     cursor: pointer;
+  }
+  .page-input {
+    width: 4em;
+    padding: 4px;
+    border: 1px solid rgb(66, 66, 66);
+    border-radius: 6px;
+    background-color: var(--surface-color);
+    color: white;
+    text-align: center;
   }
   .pager button:disabled {
     opacity: 0.4;
