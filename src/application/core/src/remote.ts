@@ -136,6 +136,7 @@ export function createRemoteSearchEngine(target: RpcTarget): SearchEngineClient 
         term,
         nsfw: options?.filter.nsfw,
         serverTag: options?.filter.serverTag,
+        includeServerTag: options?.includeServerTag,
         alg: options?.alg,
         limit: options?.limit,
         offset: options?.offset,

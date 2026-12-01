@@ -50,6 +50,8 @@ message SearchRequest {
   // Unset falls back to Orama's defaults (limit 10, offset 0).
   optional uint32 limit = 5;
   optional uint32 offset = 6;
+  // true also matches the term against the server tag text.
+  optional bool include_server_tag = 7;
 }
 message SearchResponse {
   repeated Guild hits = 1;
