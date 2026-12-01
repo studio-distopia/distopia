@@ -35,9 +35,10 @@ const handler = connectNodeAdapter({
         return {};
       },
 
-      async search({ term, nsfw, alg, serverTag, limit, offset }) {
+      async search({ term, nsfw, alg, serverTag, includeServerTag, limit, offset }) {
         return await engine.search(term, {
           filter: { nsfw, serverTag },
+          includeServerTag,
           limit,
           offset,
           alg: alg.length > 0 ? (alg as SearchOptions["alg"]) : undefined,

@@ -12,15 +12,24 @@ import type { SearchResult } from "./types/SearchResult";
 // Tags are indexed as one joined string: Orama 3.1.18 corrupts a string[] field's average
 // length to NaN when it removes a document with 2+ entries, which poisons every later tag
 // score. The array itself is still stored (unindexed) so hits return it unchanged.
-// The server tag joins tagText rather than getting its own string field: most guilds have none,
-// and an indexed field left empty skews Orama's length average for every other document.
-type GuildDocument = GuildDBValue & { id: string; tagText: string; hasServerTag: boolean };
+// The server tag gets its own field so a search can opt in to matching it. It is always a
+// string ("" when absent): Orama skips indexing an undefined field but still subtracts its
+// length on remove, which turns the field's average length into NaN.
+type GuildDocument = GuildDBValue & {
+  id: string;
+  tagText: string;
+  serverTagText: string;
+  hasServerTag: boolean;
+};
+
+const PROPERTIES_WITHOUT_SERVER_TAG = ["guildId", "name", "description", "tagText"] as const;
 
 function toDocument(value: GuildDBValue): GuildDocument {
   return {
     ...value,
     id: value.guildId,
-    tagText: [value.serverTag ?? "", ...value.tags].join(" ").trim(),
+    tagText: value.tags.join(" "),
+    serverTagText: value.serverTag ?? "",
     hasServerTag: Boolean(value.serverTag),
   };
 }
@@ -33,6 +42,7 @@ export class SearchEngine {
       description: "string",
       nsfw: "boolean",
       tagText: "string",
+      serverTagText: "string",
       hasServerTag: "boolean",
     },
     components: {
@@ -76,7 +86,7 @@ export class SearchEngine {
       elapsed,
     } = await search<typeof this.guildDb, GuildDocument>(this.guildDb, {
       term,
-      properties: "*",
+      properties: options?.includeServerTag ? "*" : [...PROPERTIES_WITHOUT_SERVER_TAG],
       // Orama reads a where key set to undefined as false, so only set the filters in use.
       where: {
         ...(nsfw !== undefined && { nsfw }),
@@ -90,8 +100,15 @@ export class SearchEngine {
 
     return {
       hits: hits.map(
-        ({ document: { id: _id, tagText: _tagText, hasServerTag: _hasServerTag, ...guild } }) =>
-          guild,
+        ({
+          document: {
+            id: _id,
+            tagText: _tagText,
+            serverTagText: _serverTagText,
+            hasServerTag: _hasServerTag,
+            ...guild
+          },
+        }) => guild,
       ),
       count: hitCount,
       time: elapsed.formatted,

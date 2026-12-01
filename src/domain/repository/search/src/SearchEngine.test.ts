@@ -134,7 +134,7 @@ describe("Search Engine", async () => {
     expect(hit?.guildId).toBe("66666666666");
   });
 
-  test("matches the server tag text and can limit hits to tagged guilds", async () => {
+  test("matches the server tag text only when asked and can limit hits to tagged guilds", async () => {
     const engine = new SearchEngine();
     await engine.upsert({
       guildId: "12121212121",
@@ -152,13 +152,17 @@ describe("Search Engine", async () => {
       tags: [],
     });
 
-    expect((await engine.search("ALPH")).hits.map(({ guildId }) => guildId)).toEqual([
-      "12121212121",
-    ]);
+    expect((await engine.search("ALPH")).count).toBe(0);
+    expect(
+      (await engine.search("ALPH", { filter: {}, includeServerTag: true })).hits.map(
+        ({ guildId }) => guildId,
+      ),
+    ).toEqual(["12121212121"]);
     expect((await engine.search("雑談")).count).toBe(2);
     const tagged = await engine.search("雑談", { filter: { serverTag: true } });
     expect(tagged.hits.map(({ guildId }) => guildId)).toEqual(["12121212121"]);
     expect(tagged.hits[0]).not.toHaveProperty("hasServerTag");
+    expect(tagged.hits[0]).not.toHaveProperty("serverTagText");
   });
 
   test("an unset nsfw filter returns both nsfw and non-nsfw guilds", async () => {

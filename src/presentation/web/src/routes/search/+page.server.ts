@@ -8,6 +8,7 @@ export const load: PageServerLoad = async (e) => {
     // searchParams.get already decodes; decoding again breaks terms containing "%".
     word: e.url.searchParams.get("w"),
     serverTag: e.url.searchParams.get("tag") === "1",
+    includeServerTag: e.url.searchParams.get("itag") === "1",
     page: page.success ? page.data : 1,
   };
 };

@@ -8,6 +8,7 @@ export const PostBodySchema = z.object({
   term: z.string().max(CHARACTER_LIMIT.searchTerm),
   type: z.union([z.literal("normal"), z.literal("nsfw"), z.literal("all")]),
   serverTag: z.boolean().optional(),
+  includeServerTag: z.boolean().optional(),
   page: SearchPageSchema.default(1),
 });
 

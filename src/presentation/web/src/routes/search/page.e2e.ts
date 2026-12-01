@@ -296,8 +296,11 @@ test("pager moves between pages through the ?p query", async ({ page }) => {
     });
   });
 
+  const pageInput = page.getByRole("spinbutton", { name: "ページ番号" });
+
   await page.goto("/search?w=guild");
-  await expect(page.getByText("1 / 3")).toBeVisible();
+  await expect(pageInput).toHaveValue("1");
+  await expect(page.getByText("/ 3")).toBeVisible();
   await expect(page.getByRole("button", { name: "前へ" })).toBeDisabled();
 
   await page.getByRole("button", { name: "次へ" }).click();
@@ -306,6 +309,13 @@ test("pager moves between pages through the ?p query", async ({ page }) => {
 
   await page.goBack();
   await expect(page.getByText("Guild page 1")).toBeVisible();
+
+  // Typing a page number and pressing Enter jumps there, clamped to the last page.
+  await pageInput.fill("9");
+  await pageInput.press("Enter");
+  await expect(page).toHaveURL(/[?&]p=3/);
+  await expect(pageInput).toHaveValue("3");
+  await expect(page.getByText("Guild page 3")).toBeVisible();
 
   // A new search starts over at page 1.
   await page.goto("/search?w=guild&p=3");

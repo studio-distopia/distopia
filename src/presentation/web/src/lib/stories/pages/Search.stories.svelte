@@ -32,18 +32,24 @@
 
 <Story
   name="検索結果あり"
-  args={{ data: { word: "テスト", user: null, serverTag: false, page: 1 } }}
+  args={{
+    data: { word: "テスト", user: null, serverTag: false, includeServerTag: false, page: 1 },
+  }}
 />
 
 <Story
   name="検索結果なし"
-  args={{ data: { word: "テスト", user: null, serverTag: false, page: 1 } }}
+  args={{
+    data: { word: "テスト", user: null, serverTag: false, includeServerTag: false, page: 1 },
+  }}
   beforeEach={mockSearch({ guilds: [], time: "0.01", count: 0 })}
 />
 
 <Story
   name="複数ページ"
-  args={{ data: { word: "テスト", user: null, serverTag: false, page: 2 } }}
+  args={{
+    data: { word: "テスト", user: null, serverTag: false, includeServerTag: false, page: 2 },
+  }}
   beforeEach={mockSearch({
     guilds: mockGuildCards,
     time: "0.05",
@@ -53,10 +59,10 @@
 
 <Story
   name="サーバータグ検索"
-  args={{ data: { word: "テスト", user: null, serverTag: true, page: 1 } }}
+  args={{ data: { word: "テスト", user: null, serverTag: true, includeServerTag: false, page: 1 } }}
 />
 
 <Story
   name="キーワードなし"
-  args={{ data: { word: null, user: null, serverTag: false, page: 1 } }}
+  args={{ data: { word: null, user: null, serverTag: false, includeServerTag: false, page: 1 } }}
 />
