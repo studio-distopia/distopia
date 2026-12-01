@@ -31,6 +31,7 @@ export const POST: RequestHandler = await validateHandler(PostBodySchema, async 
 
   const { guilds, count, time } = await core.guild.search(body.term, {
     filter: { nsfw, serverTag: body.serverTag },
+    includeServerTag: body.includeServerTag,
     limit: SEARCH_PAGE_SIZE,
     offset,
   });
