@@ -23,6 +23,7 @@
     "feature-acting-owner": "workspace:*",
     "feature-anti-raid": "workspace:*",
     "feature-black-list": "workspace:*",
+    "feature-bot-ad": "workspace:*",
     "feature-bump": "workspace:*",
     "feature-friend": "workspace:*",
     "feature-help": "workspace:*",

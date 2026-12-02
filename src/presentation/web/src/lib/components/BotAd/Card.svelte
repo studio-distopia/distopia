@@ -1,0 +1,76 @@
+<script lang="ts">
+  /* eslint svelte/no-navigation-without-resolve: "off" */
+  import DiscordIcon from "#lib/assets/icon/discord.webp";
+  import Block from "#lib/components/Block.svelte";
+
+  type Props = {
+    bot: {
+      botId: string;
+      name: string;
+      avatarUrl: string | null;
+      description: string;
+    };
+  };
+
+  const { bot }: Props = $props();
+  const inviteUrl = $derived(
+    `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(bot.botId)}`,
+  );
+</script>
+
+<Block>
+  <div class="bot-content">
+    <div class="profile">
+      <div>
+        <img class="icon" src={bot.avatarUrl ?? DiscordIcon} alt="" />
+      </div>
+      <div>
+        <p class="name">{bot.name}</p>
+        <p>ID: {bot.botId}</p>
+      </div>
+    </div>
+    {#if bot.description}
+      <div class="description">
+        <pre>{bot.description}</pre>
+      </div>
+    {/if}
+    <a class="invite" href={inviteUrl} target="_blank" rel="noopener noreferrer">招待する</a>
+  </div>
+</Block>
+
+<style>
+  .name {
+    font-weight: 700;
+    line-height: 16px;
+  }
+  .bot-content {
+    overflow: hidden;
+    margin: 6px 12px;
+  }
+  .bot-content .icon {
+    height: 65px;
+    border-radius: 50%;
+  }
+  .bot-content .profile > div {
+    display: inline-block;
+  }
+  .bot-content > div {
+    margin: 10px 0;
+  }
+  .invite {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 6px;
+    background: #5865f2;
+    color: white;
+    text-decoration: none;
+  }
+  p,
+  pre {
+    color: white;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

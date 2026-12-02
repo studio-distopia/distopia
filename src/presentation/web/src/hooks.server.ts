@@ -95,6 +95,13 @@ async function start() {
     console.error("Failed to update friend cache:", error);
   }
 
+  try {
+    await core.botAd.updateCache();
+    console.log("Updated bot ad cache.");
+  } catch (error) {
+    console.error("Failed to update bot ad cache:", error);
+  }
+
   await core.record.update();
   console.log("Updated guild records.");
 
@@ -136,6 +143,7 @@ async function start() {
 async function refreshCaches() {
   for (const [name, refresh] of [
     ["friend cache", () => core.friend.updateCache()],
+    ["bot ad cache", () => core.botAd.updateCache()],
     ["root page active guilds", () => core.guild.updateActiveGuilds()],
     ["ranking cache", () => core.ranking.cleanCache()],
     ["tagged guilds", () => refreshTaggedGuildIds()],

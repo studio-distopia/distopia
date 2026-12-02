@@ -29,6 +29,7 @@
     { href: resolve("ranking"), label: "ランキング" },
     { href: resolve("guilds/tags"), label: "サーバータグ" },
     { href: resolve("friends"), label: "フレンド募集" },
+    { href: resolve("bots"), label: "ボット宣伝" },
     { href: "https://docs.distopia.top", label: "ヘルプ", external: true },
     { href: resolve("other"), label: "その他" },
   ];

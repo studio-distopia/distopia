@@ -1,3 +1,4 @@
+export * from "./BotAd";
 export type { DatabaseClient } from "../DatabaseClient";
 export * from "./Friend";
 export * from "./Guild";

@@ -56,6 +56,14 @@ model Friend {
   tags        String[] @default([])
 }
 
+model BotAd {
+  botId     String   @id
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 model Guild {
   guildId      String   @id
   invite       String
