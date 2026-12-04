@@ -1,6 +1,7 @@
 import { Base } from "./Base";
 import { BlackListEditorTable } from "./BlackListEditorTable";
 import { BlackListTargetTable } from "./BlackListTargetTable";
+import { BotAdTable } from "./BotAdTable";
 import { FriendTable } from "./FriendTable";
 import { GuildBlackListTable } from "./GuildBlackListTable";
 import { GuildDictionaryTable } from "./GuildDictionaryTable";
@@ -26,6 +27,7 @@ import { UserVerifyLogTable } from "./UserVerifyLogTable";
 import { UserWebTable } from "./UserWebTable";
 
 export class DatabaseClient extends Base {
+  public readonly botAd = new BotAdTable(this.prisma);
   public readonly blackListEditor = new BlackListEditorTable(this.prisma);
   public readonly blackListTarget = new BlackListTargetTable(this.prisma);
   public readonly friend = new FriendTable(this.prisma);

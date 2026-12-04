@@ -1,5 +1,6 @@
 import type { Client } from "discord.js";
 
+import { ApplicationController } from "./ApplicationController";
 import { Base } from "./Base";
 import { ChannelController } from "./ChannelController";
 import { EmbedController } from "./EmbedController";
@@ -24,6 +25,7 @@ export class Controller extends Base {
   public readonly role = new RoleController(this.client);
   public readonly user = new UserController(this.client);
   public readonly oauth2: OAuth2Controller;
+  public readonly application: ApplicationController;
 
   constructor(
     client: Client,
@@ -31,6 +33,7 @@ export class Controller extends Base {
   ) {
     super(client);
     this.oauth2 = new OAuth2Controller(this.config);
+    this.application = new ApplicationController(this.config.token);
   }
 }
 
@@ -39,8 +42,8 @@ export class Controller extends Base {
 // presentation-web (see infra-rpc's BotService and app-core's remote.ts).
 // `channel`/`guild`/`role`/`user`/`message` (`guild.iconUrl` excepted) read discord.js's
 // gateway-populated cache, which only exists in the process that actually logged in, so
-// those go over RPC on the web side. `oauth2`, `embed`, and `guild.iconUrl` need no live
-// cache (pure REST/CDN helpers) and stay a plain local implementation on both sides.
+// those go over RPC on the web side. `oauth2`, `application`, `embed`, and `guild.iconUrl`
+// need no live cache (pure REST/CDN helpers) and stay a plain local implementation on both sides.
 export type DiscordClient = {
   channel: Pick<
     ChannelController,
@@ -62,8 +65,10 @@ export type DiscordClient = {
   user: Pick<UserController, "find" | "setActivity">;
   message: Pick<MessageController, "edit" | "send" | "delete">;
   oauth2: OAuth2Controller;
+  application: ApplicationController;
   embed: Pick<EmbedController, "detectInviteLinks">;
 };
 
+export type { BotApplication } from "./ApplicationController";
 export { fetchOAuth2Guilds } from "./OAuth2Controller";
 export type { FetchTokenResult, FetchUserInfoResult } from "./OAuth2Controller";

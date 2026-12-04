@@ -1,6 +1,7 @@
 import { ActiveRate } from "./ActiveRate";
 import { Base } from "./Base";
 import { BlackList } from "./BlackList";
+import { BotAd } from "./BotAd";
 import { Dictionary } from "./Dictionary";
 import { Friend } from "./Friend";
 import { Guild } from "./Guild";
@@ -27,6 +28,7 @@ export class AppCore extends Base {
   public readonly guild = new Guild(this.state, this.record, this.ranking);
   public readonly activeRate = new ActiveRate(this.state, this.guild);
   public readonly blackList = new BlackList(this.state);
+  public readonly botAd = new BotAd(this.state);
   public readonly dictionary = new Dictionary(this.state);
   public readonly jwt = new JWT(this.state);
   public readonly friend = new Friend(this.state);
