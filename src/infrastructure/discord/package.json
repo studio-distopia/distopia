@@ -20,7 +20,8 @@
   "dependencies": {
     "discoauth": "0.3.0",
     "discord.js": "catalog:",
-    "infra-http": "workspace:*"
+    "infra-http": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

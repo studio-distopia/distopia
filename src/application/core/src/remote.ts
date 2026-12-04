@@ -149,12 +149,13 @@ export function createRemoteSearchEngine(target: RpcTarget): SearchEngineClient 
 /**
  * `DiscordClient` for a process without its own gateway connection: the live-cache half goes
  * to presentation-bot (the one logged-in discord.js Client) over RPC, while `local` — a
- * never-logged-in Controller — serves the pure REST/CDN half (oauth2, embed, guild.iconUrl).
+ * never-logged-in Controller — serves the pure REST/CDN half (oauth2, application, embed, guild.iconUrl).
  */
 export function createRemoteDiscordClient(local: Controller, target: RpcTarget): DiscordClient {
   const rpc = lazyClient(BotService, "BOT", target);
   return {
     oauth2: local.oauth2,
+    application: local.application,
     embed: local.embed,
 
     guild: {
