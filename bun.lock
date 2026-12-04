@@ -179,7 +179,6 @@
     "src/application/feature/bot-ad": {
       "name": "feature-bot-ad",
       "dependencies": {
-        "app-core": "workspace:*",
         "discord.js": "catalog:",
         "presentation-bot-kit": "workspace:*",
       },

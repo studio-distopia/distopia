@@ -1,9 +1,12 @@
-import type { BotAd } from "../types/BotAd";
+import type { BotAd, BotAdVisibility } from "../types/BotAd";
 import { Base } from "./Base";
 
 export class BotAdTable extends Base {
-  public async findAllSortDate(): Promise<BotAd[]> {
-    return await this.prisma.botAd.findMany({ orderBy: { createdAt: "desc" } });
+  public async findPublicSortDate(): Promise<BotAd[]> {
+    return await this.prisma.botAd.findMany({
+      where: { visibility: "pub" },
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   /** Returns null when the bot is already listed. */
@@ -15,8 +18,11 @@ export class BotAdTable extends Base {
     return created ?? null;
   }
 
-  public async delete(botId: string): Promise<boolean> {
-    const { count } = await this.prisma.botAd.deleteMany({ where: { botId } });
+  public async setVisibility(botId: string, visibility: BotAdVisibility): Promise<boolean> {
+    const { count } = await this.prisma.botAd.updateMany({
+      where: { botId },
+      data: { visibility },
+    });
     return count > 0;
   }
 }

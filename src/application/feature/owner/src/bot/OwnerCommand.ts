@@ -21,6 +21,12 @@ import { SystemStatus } from "./SystemStatus";
 
 const OptionsSchema = z.object({
   subCommand: z.string(),
+  botAd: z
+    .object({
+      botId: z.string(),
+      visibility: z.enum(["pub", "private"]),
+    })
+    .nullable(),
 });
 
 type Options = z.infer<typeof OptionsSchema>;
@@ -41,6 +47,29 @@ export class OwnerCommand extends ChatInputCommandBase<Options> {
         name: "status",
         description: "ステータスパネルを閲覧",
       },
+      {
+        type: ApplicationCommandOptionType.Subcommand,
+        name: "bot-ad",
+        description: "ボット掲載の公開状態を変更",
+        options: [
+          {
+            type: ApplicationCommandOptionType.User,
+            name: "bot",
+            description: "ボット",
+            required: true,
+          },
+          {
+            type: ApplicationCommandOptionType.String,
+            name: "visibility",
+            description: "公開状態",
+            required: true,
+            choices: [
+              { name: "公開", value: "pub" },
+              { name: "非公開", value: "private" },
+            ],
+          },
+        ],
+      },
     ],
   };
   public override availableGuildId: string | null = this.core.state.homeServerId;
@@ -49,14 +78,21 @@ export class OwnerCommand extends ChatInputCommandBase<Options> {
     interaction: ChatInputCommandInteraction<CacheType>,
   ): Promise<ValidateResult<Options>> {
     const subCommand = interaction.options.getSubcommand();
-    return await validator({ subCommand }, OptionsSchema);
+    const botAd =
+      subCommand === "bot-ad"
+        ? {
+            botId: interaction.options.getUser("bot", true).id,
+            visibility: interaction.options.getString("visibility", true),
+          }
+        : null;
+    return await validator({ subCommand, botAd }, OptionsSchema);
   }
 
   public override async exec(
     interaction: ChatInputCommandInteraction<CacheType>,
     options: Options,
   ): Promise<string | InteractionReplyOptions | MessagePayload> {
-    const { subCommand } = options;
+    const { subCommand, botAd } = options;
 
     if (interaction.user.id !== this.core.state.owner.id) {
       return { content: "権限がありません", flags: [MessageFlags.Ephemeral] };
@@ -122,6 +158,13 @@ export class OwnerCommand extends ChatInputCommandBase<Options> {
         embeds: [embed],
         flags: [MessageFlags.Ephemeral],
       } satisfies InteractionReplyOptions;
+    } else if (subCommand === "bot-ad" && botAd) {
+      return {
+        content: (await this.core.botAd.setVisibility(botAd.botId, botAd.visibility))
+          ? "公開状態を変更しました。サイトへの反映には最大20分かかります。"
+          : "掲載されていません。",
+        flags: [MessageFlags.Ephemeral],
+      };
     } else {
       return { content: "コマンドが見つかりませんでした", flags: [MessageFlags.Ephemeral] };
     }

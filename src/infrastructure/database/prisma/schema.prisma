@@ -57,11 +57,18 @@ model Friend {
 }
 
 model BotAd {
-  botId     String   @id
-  userId    String
-  createdAt DateTime @default(now())
+  botId      String          @id
+  userId     String
+  visibility BotAdVisibility @default(pub)
+  updatedAt  DateTime        @updatedAt
+  createdAt  DateTime        @default(now())
 
   @@index([userId])
+}
+
+enum BotAdVisibility {
+  pub
+  private
 }
 
 model Guild {

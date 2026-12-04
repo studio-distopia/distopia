@@ -1,7 +1,10 @@
+import type { BotAdVisibility } from "infra-database/types";
 import { safeFetchForDiscord, safeUrl } from "infra-http";
 import z from "zod";
 
 import { Base } from "./Base";
+
+export type { BotAdVisibility } from "infra-database/types";
 
 export type BotAdView = {
   botId: string;
@@ -18,7 +21,7 @@ export class BotAd extends Base {
   public async updateCache() {
     this.sortedDatas = (
       await Promise.all(
-        (await this.state.database.botAd.findAllSortDate()).map(async ({ botId }) => {
+        (await this.state.database.botAd.findPublicSortDate()).map(async ({ botId }) => {
           const bot = await this.state.discord.user.find(botId);
           if (!bot) {
             return null;
@@ -38,8 +41,8 @@ export class BotAd extends Base {
     return (await this.state.database.botAd.create(botId, userId)) !== null;
   }
 
-  public async delete(botId: string): Promise<boolean> {
-    return await this.state.database.botAd.delete(botId);
+  public async setVisibility(botId: string, visibility: BotAdVisibility): Promise<boolean> {
+    return await this.state.database.botAd.setVisibility(botId, visibility);
   }
 
   // Undocumented public endpoint; the only place the owner-written app description is
