@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import Page from "../../../routes/bots/+page.svelte";
   import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { safeUrl, type SafeUrl } from "infra-http";
 
   type Bot = {
     botId: string;
@@ -9,8 +10,8 @@
     description: string;
     tags: string[];
     verified: boolean;
-    termsOfServiceUrl: string | null;
-    privacyPolicyUrl: string | null;
+    termsOfServiceUrl: SafeUrl | null;
+    privacyPolicyUrl: SafeUrl | null;
     guildCount: number | null;
   };
 
@@ -23,8 +24,8 @@
         "読み上げ・ランキング・認証をまとめて提供する多機能ボットです。\n/help で使い方を確認できます。",
       tags: ["読み上げ", "ランキング", "認証"],
       verified: true,
-      termsOfServiceUrl: "https://example.com/terms",
-      privacyPolicyUrl: "https://example.com/privacy",
+      termsOfServiceUrl: safeUrl`https://example.com/terms`,
+      privacyPolicyUrl: safeUrl`https://example.com/privacy`,
       guildCount: 12345,
     },
     {
@@ -45,7 +46,7 @@
       description: "",
       tags: [],
       verified: false,
-      termsOfServiceUrl: "https://example.com/terms",
+      termsOfServiceUrl: safeUrl`https://example.com/terms`,
       privacyPolicyUrl: null,
       guildCount: null,
     },
