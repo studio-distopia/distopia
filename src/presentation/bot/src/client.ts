@@ -1,5 +1,10 @@
 import type { AppCore } from "app-core";
-import type { Client, RESTPostAPIChatInputApplicationCommandsJSONBody } from "discord.js";
+import {
+  ApplicationCommandType,
+  type Client,
+  type RESTGetAPIApplicationCommandsResult,
+  type RESTPostAPIChatInputApplicationCommandsJSONBody,
+} from "discord.js";
 
 import { ChannelCreateHandler } from "./EventHandler/ChannelCreateHandler";
 import { ChannelDeleteHandler } from "./EventHandler/ChannelDeleteHandler";
@@ -73,8 +78,15 @@ export function handleClient(client: Client, core: AppCore) {
     }
 
     try {
+      // Discord rejects a bulk overwrite that drops the app's Entry Point command (50240).
+      const existing = (await client.rest.get(
+        `/applications/${client.user.id}/commands`,
+      )) as RESTGetAPIApplicationCommandsResult;
+      const entryPoints = existing.filter(
+        (command) => command.type === ApplicationCommandType.PrimaryEntryPoint,
+      );
       await client.rest.put(`/applications/${client.user.id}/commands`, {
-        body: commands,
+        body: [...commands, ...entryPoints],
       });
     } catch (error) {
       console.error("[commands] failed to register global commands", error);
