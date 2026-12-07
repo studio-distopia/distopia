@@ -1,6 +1,8 @@
 import type { AppCore } from "app-core";
 import {
   ApplicationCommandType,
+  ApplicationIntegrationType,
+  InteractionContextType,
   type Client,
   type RESTGetAPIApplicationCommandsResult,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
@@ -54,7 +56,13 @@ export function handleClient(client: Client, core: AppCore) {
 
     const commands = interactionCreateHandler.commands.chatInput
       .filter((command) => command.availableGuildId === null)
-      .map((command) => command.register);
+      // Pinned: when omitted, Discord falls back to the app's install settings, which include
+      // user install (needed by the Activity's Entry Point). Every handler needs a guild.
+      .map((command) => ({
+        integration_types: [ApplicationIntegrationType.GuildInstall],
+        contexts: [InteractionContextType.Guild],
+        ...command.register,
+      }));
     const specificGuildCommands = new Map<
       string,
       RESTPostAPIChatInputApplicationCommandsJSONBody[]

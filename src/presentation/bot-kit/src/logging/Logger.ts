@@ -38,7 +38,18 @@ export class Logger {
 
       const channel = guild.channels.cache.get(channelId);
 
-      if (!channel?.isSendable()) {
+      const me = guild.members.me;
+      if (
+        !channel?.isSendable() ||
+        !me ||
+        !channel
+          .permissionsFor(me)
+          .has([
+            "ViewChannel",
+            "EmbedLinks",
+            channel.isThread() ? "SendMessagesInThreads" : "SendMessages",
+          ])
+      ) {
         return;
       }
 
