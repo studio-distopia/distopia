@@ -33,7 +33,8 @@ export class ChannelController extends Base {
       return false;
     }
 
-    if (channel.name !== name) {
+    // Not manageable = bot lost Manage Channels there; keep the setting, just skip the rename.
+    if (channel.name !== name && channel.manageable) {
       await channel.setName(name);
     }
 
