@@ -3,16 +3,20 @@ import type { GuildVerify, UserVerifyLog } from "infra-database/types";
 
 import type { BotClient } from "./bot";
 
+// Discord embed field values cap at 1024 chars -- exceeding it rejects the whole embed, losing
+// the log entry exactly for the highest-signal case (lots of related accounts). One line runs
+// ~45 chars for the mention + ~45 for the reasons, so 10 lines stays well under the cap.
+const MAX_RELATED_SHOWN = 10;
+
 // Posts one log entry per verify attempt to the admin-configured log channel -- a no-op when
-// unset. The email and IP are shown in full, so the log channel should be admin-only; the IP
-// is shown only here, never persisted in UserVerifyLog, and Discord keeps its own copy of the
-// message.
+// unset. The email and IP are never posted (the privacy policy promises this): related accounts
+// are listed with *what* they share ("IPが一緒です"), not the shared value itself.
 export async function postVerifyLog(
   bot: BotClient,
   setting: GuildVerify,
   row: UserVerifyLog,
   reason: string | null,
-  { ip, headers }: VerifyRequestContext,
+  { headers }: VerifyRequestContext,
 ): Promise<void> {
   if (!setting.logChannelId) {
     return;
@@ -25,14 +29,6 @@ export async function postVerifyLog(
 
   if (reason) {
     fields.push({ name: "拒否理由", value: reason });
-  }
-
-  if (row.email) {
-    fields.push({ name: "メールアドレス", value: row.email });
-  }
-
-  if (ip) {
-    fields.push({ name: "IPアドレス", value: ip });
   }
 
   const country = headers["cf-ipcountry"];
@@ -50,14 +46,13 @@ export async function postVerifyLog(
     });
   }
 
-  if (row.relatedUserIds.length > 0) {
-    // Discord embed field values cap at 1024 chars -- exceeding it rejects the whole embed,
-    // losing the log entry entirely (exactly for the highest-signal case: lots of related
-    // accounts). ~45 chars/entry means >1024 chars by ~23 entries; cap well under that.
-    const MAX_SHOWN = 15;
-    const shown = row.relatedUserIds.slice(0, MAX_SHOWN).map((id) => `<@${id}> (${id})`);
-    if (row.relatedUserIds.length > MAX_SHOWN) {
-      shown.push(`…他 ${row.relatedUserIds.length - MAX_SHOWN} 件`);
+  const related = relatedAccounts(row);
+  if (related.length > 0) {
+    const shown = related
+      .slice(0, MAX_RELATED_SHOWN)
+      .map(({ userId, reasons }) => `<@${userId}> (${userId}): ${reasons.join("、")}`);
+    if (related.length > MAX_RELATED_SHOWN) {
+      shown.push(`…他 ${related.length - MAX_RELATED_SHOWN} 件`);
     }
     fields.push({ name: "サブ垢の可能性", value: shown.join("\n") });
   }
@@ -75,4 +70,20 @@ export async function postVerifyLog(
     // verification response the user is actually waiting on.
     console.error(`[verify] failed to post log to ${setting.logChannelId}`, error);
   }
+}
+
+// One entry per related account, listing every signal it shares, in this fixed order.
+export function relatedAccounts(row: UserVerifyLog): { userId: string; reasons: string[] }[] {
+  const signals: [string[], string][] = [
+    [row.sameIpUserIds, "IPが一緒です"],
+    [row.sameEmailUserIds, "メールアドレスが一緒です"],
+    [row.relatedUserIds, "端末情報が一緒です"],
+  ];
+  const byUser = new Map<string, string[]>();
+  for (const [userIds, reason] of signals) {
+    for (const userId of userIds) {
+      byUser.set(userId, [...(byUser.get(userId) ?? []), reason]);
+    }
+  }
+  return [...byUser].map(([userId, reasons]) => ({ userId, reasons }));
 }

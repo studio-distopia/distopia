@@ -5,6 +5,9 @@
   "exports": {
     "./bot": {
       "import": "./src/bot.ts"
+    },
+    "./schedule": {
+      "import": "./src/schedule.ts"
     }
   },
   "scripts": {
@@ -16,6 +19,7 @@
   },
   "dependencies": {
     "app-core": "workspace:*",
+    "app-schedule": "workspace:*",
     "discord.js": "catalog:",
     "presentation-bot-kit": "workspace:*",
     "zod": "catalog:"

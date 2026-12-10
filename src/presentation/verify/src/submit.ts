@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { logVerifyResult } from "app-core/VerifyLog";
 import type { VerifyRequestContext } from "distopia";
 import type { DatabaseClient } from "infra-database/types";
@@ -26,6 +28,9 @@ export type SubmitDeps = {
   fetchGuilds: (accessToken: string) => Promise<{ id: string }[] | null>;
   bot: BotClient;
   turnstileSecret: string;
+  // HMAC key for ipHash/emailHash (VERIFY_IP_HASH_KEY); undefined disables same-IP and
+  // same-email matching.
+  ipHashKey?: string;
 };
 
 export type SubmitInput = {
@@ -103,7 +108,7 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
   }
 
   // Captured once up front so every outcome's log entry carries it.
-  const email = userDiscord?.email ?? null;
+  const email = userDiscord?.email?.trim().toLowerCase() || null;
   const outcome = await evaluate({
     guildId: body.guildId,
     userId,
@@ -117,7 +122,8 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
     userId,
     guildId: body.guildId,
     fingerprint: extra,
-    email,
+    ipHash: request.ip && deps.ipHashKey ? keyedHash(deps.ipHashKey, "ip", request.ip) : null,
+    emailHash: email && deps.ipHashKey ? keyedHash(deps.ipHashKey, "email", email) : null,
     isVpn: outcome.vpn.isVpn,
     isProxy: outcome.vpn.isProxy,
     isTor: outcome.vpn.isTor,
@@ -143,4 +149,10 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
   const row = await logVerifyResult(database, { ...logFields, success: true });
   await postVerifyLog(bot, setting, row, null, request);
   return { ok: true };
+}
+
+// Keyed so a stored hash can't be reversed by brute force (all ~4 billion IPv4 addresses, or a
+// list of known emails). The kind prefix keeps an IP and an email from ever hashing alike.
+function keyedHash(key: string, kind: "ip" | "email", value: string): string {
+  return createHmac("sha256", key).update(`${kind}:${value}`).digest("hex");
 }

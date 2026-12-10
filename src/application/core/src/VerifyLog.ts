@@ -2,6 +2,13 @@ import type { DatabaseClient, UserVerifyLog } from "infra-database/types";
 
 import { FingerprintSchema, fingerprintHashes } from "./utils/fingerprint";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Only recent attempts count as related: shared IPs (carrier NAT, schools, households) collide
+// more the further back we look, and older rows are deleted anyway.
+export const VERIFY_MATCH_WINDOW_DAYS = 30;
+// The privacy policy (Privacy.md 第4条/第9条) promises this retention -- change both together.
+export const VERIFY_LOG_RETENTION_DAYS = 180;
+
 // fingerprint is untrusted input from the browser (relayed by presentation-web to
 // presentation-verify) -- Zod-validated as a well-formed JSON value before use; a malformed
 // value is treated the same as "no fingerprint at all" rather than failing the whole
@@ -20,10 +27,11 @@ export async function logVerifyResult(
     guildId: string;
     success: boolean;
     fingerprint?: unknown;
-    // OAuth2 email on file (UserDiscord.email) and infra-aip's checkVpn result, both already
-    // resolved by the caller -- this just persists them alongside the fingerprint signal, it
-    // never fetches or checks either itself.
-    email?: string | null;
+    // Keyed hashes of the IP and the OAuth2 email, computed by the caller (presentation-verify
+    // holds the key) -- never raw values. infra-aip's checkVpn result is also resolved by the
+    // caller; this only persists and matches, it never fetches or checks anything itself.
+    ipHash?: string | null;
+    emailHash?: string | null;
     isVpn?: boolean;
     isProxy?: boolean;
     isTor?: boolean;
@@ -34,9 +42,22 @@ export async function logVerifyResult(
     input.fingerprint === undefined ? undefined : FingerprintSchema.safeParse(input.fingerprint);
   const fingerprint = parsed?.success ? parsed.data : undefined;
 
+  const { guildId, userId } = input;
+  const since = new Date(Date.now() - VERIFY_MATCH_WINDOW_DAYS * DAY_MS);
   const hashes = fingerprintHashes(fingerprint);
   const relatedUserIds = hashes.length
-    ? await findRelatedUserIds(database, input.guildId, input.userId, hashes)
+    ? otherUserIds(
+        await database.userVerifyLog.findByFingerprintHashes(guildId, hashes, since),
+        userId,
+      )
+    : [];
+  const ipHash = input.ipHash ?? null;
+  const sameIpUserIds = ipHash
+    ? otherUserIds(await database.userVerifyLog.findByIpHash(guildId, ipHash, since), userId)
+    : [];
+  const emailHash = input.emailHash ?? null;
+  const sameEmailUserIds = emailHash
+    ? otherUserIds(await database.userVerifyLog.findByEmailHash(guildId, emailHash, since), userId)
     : [];
 
   return await database.userVerifyLog.create({
@@ -46,7 +67,10 @@ export async function logVerifyResult(
     fingerprint,
     fingerprintHashes: hashes,
     relatedUserIds,
-    email: input.email ?? null,
+    ipHash,
+    emailHash,
+    sameIpUserIds,
+    sameEmailUserIds,
     isVpn: input.isVpn ?? false,
     isProxy: input.isProxy ?? false,
     isTor: input.isTor ?? false,
@@ -54,16 +78,19 @@ export async function logVerifyResult(
   });
 }
 
-// Best-effort sub-account signal: two verify attempts in the same guild that share at least
-// one fingerprint signal hash are flagged as related. Only as strong as whatever signal the
-// plugin's collect() actually captures -- no plugin (or one that returns nothing) yields no
-// matches.
-async function findRelatedUserIds(
-  database: Pick<DatabaseClient, "userVerifyLog">,
-  guildId: string,
-  userId: string,
-  hashes: string[],
-): Promise<string[]> {
-  const logs = await database.userVerifyLog.findByFingerprintHashes(guildId, hashes);
+// Best-effort sub-account signals, all scoped to one guild: a shared fingerprint signal hash, a
+// shared IP hash, or a shared email. Fingerprint matching is only as strong as whatever the
+// plugin's collect() captures -- no plugin (or one that returns nothing) yields no matches.
+function otherUserIds(logs: UserVerifyLog[], userId: string): string[] {
   return [...new Set(logs.map((log) => log.userId).filter((id) => id !== userId))];
+}
+
+// Run daily by feature-verify's schedule.
+export async function purgeOldVerifyLogs(
+  database: Pick<DatabaseClient, "userVerifyLog">,
+  now = new Date(),
+): Promise<number> {
+  return await database.userVerifyLog.deleteOlderThan(
+    new Date(now.getTime() - VERIFY_LOG_RETENTION_DAYS * DAY_MS),
+  );
 }

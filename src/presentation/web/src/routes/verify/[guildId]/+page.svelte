@@ -1,11 +1,11 @@
 <script lang="ts">
   import { verifyGuild } from "#lib/client/verify.js";
   import Block from "#lib/components/Block.svelte";
-  import PrimaryButton from "#lib/components/Button/PrimaryButton.svelte";
   import Icon from "#lib/components/Guild/Icon.svelte";
   import Meta from "#lib/components/Meta.svelte";
   import Title from "#lib/components/Title.svelte";
   import { PUBLIC_TURNSTILE_SITE_KEY } from "$app/env/public";
+  import { resolve } from "$app/paths";
   import { onMount } from "svelte";
 
   type Turnstile = {
@@ -73,6 +73,8 @@
       (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(widgetContainer);
     }
   }
+
+  const privacyHref = resolve("/privacy");
 </script>
 
 <Meta {title} {description} />
@@ -88,9 +90,19 @@
     {:else}
       <p>{description}</p>
       <div bind:this={widgetContainer}></div>
-      <PrimaryButton disabled={!turnstileToken || verifying} onclick={submit}>
+      <button class="verify-button" disabled={!turnstileToken || verifying} onclick={submit}>
         {verifying ? "確認中..." : "認証する"}
-      </PrimaryButton>
+      </button>
+      <!-- Shown before the click on purpose: performing verification is what the privacy
+           policy treats as consent to sharing the result with this server's admins. -->
+      <div class="notice">
+        <p>
+          「認証する」を押すと、不正なアカウント検知のため、メールアドレス・IPアドレス・端末の情報を取得します。判定結果（サブアカウントの可能性と、その理由「IPが一緒です」等）はこのサーバーの管理者に共有されますが、メールアドレスやIPアドレスそのものは共有されません。
+        </p>
+        <p>
+          <a href={privacyHref}>プライバシーポリシー</a>（第4条）に同意のうえ、お進みください。
+        </p>
+      </div>
     {/if}
   </div>
 </Block>
@@ -107,5 +119,39 @@
     align-items: center;
     gap: 14px;
     text-align: center;
+  }
+
+  /* Matches the header's Login pill: the one action this page exists for. */
+  .verify-button {
+    min-width: 160px;
+    padding: 10px 28px;
+    border: none;
+    border-radius: 25px;
+    background-color: #5865f2;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .verify-button:hover:not(:disabled) {
+    background-color: #4752c4;
+  }
+  .verify-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .notice {
+    max-width: 520px;
+    color: rgb(170, 170, 170);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .notice p + p {
+    margin-top: 4px;
+  }
+  .notice a {
+    color: rgb(88, 212, 228);
   }
 </style>

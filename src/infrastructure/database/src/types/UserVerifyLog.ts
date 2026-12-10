@@ -9,9 +9,12 @@ export type UserVerifyLog = {
   fingerprint: unknown;
   fingerprintHashes: string[];
   relatedUserIds: string[];
-  // The OAuth2 email on file for this user at the time of this attempt (UserDiscord.email),
-  // captured purely for the admin-facing log.
-  email: string | null;
+  // Keyed hashes of this attempt's IP and the user's email (neither raw value is stored) --
+  // see the schema.
+  ipHash: string | null;
+  emailHash: string | null;
+  sameIpUserIds: string[];
+  sameEmailUserIds: string[];
   // infra-aip's checkVpn result for this attempt's IP, flattened -- all false/null when the
   // check wasn't run or failed outright.
   isVpn: boolean;
@@ -27,7 +30,10 @@ export type UserVerifyLogCreateInput = Pick<UserVerifyLog, "userId" | "guildId" 
   fingerprint?: unknown;
   fingerprintHashes?: string[];
   relatedUserIds?: string[];
-  email?: string | null;
+  ipHash?: string | null;
+  emailHash?: string | null;
+  sameIpUserIds?: string[];
+  sameEmailUserIds?: string[];
   isVpn?: boolean;
   isProxy?: boolean;
   isTor?: boolean;

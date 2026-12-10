@@ -45,6 +45,14 @@ The markdown goes through `MarkDown.svelte`, which substitutes `DISCORD_INVITE_L
   toward consumers; keep the 故意・重過失 carve-out and the "通常の損害に限る" limit for 軽過失.
 - **Terms changes (民法548条の4):** keep the article requiring advance on-site notice of the
   change, its content, and its effective date.
+- **Member verification (Privacy 第4条 / Terms 第5条)** must match `src/presentation/verify`: the
+  guild log (`src/log.ts`) never posts the email or IP, only *why* accounts look related
+  (「IPが一緒です」「メールアドレスが一緒です」「端末情報が一緒です」); the IP and email are stored only as
+  HMACs under `VERIFY_IP_HASH_KEY`. Matching looks back `VERIFY_MATCH_WINDOW_DAYS` (30) and rows
+  are purged after `VERIFY_LOG_RETENTION_DAYS` (180) — both in `app-core/src/VerifyLog.ts` and
+  both stated in 第4条/第9条. Changing the log, what `UserVerifyLog` stores, or either number
+  means updating the policy too. The `/verify/[guildId]` page carries the pre-click consent
+  notice — keep it in sync as well.
 - Bump `制定・最終改定日` at the bottom of each document you change.
 
 ## Consent model

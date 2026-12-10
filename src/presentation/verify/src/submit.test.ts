@@ -14,6 +14,8 @@ function setup(setting: Record<string, unknown> | null = { enabled: true, roleId
   const create = vi.fn(async (row: object) => ({
     ...row,
     relatedUserIds: [],
+    sameIpUserIds: ["200"],
+    sameEmailUserIds: ["200", "300"],
     createdAt: new Date(0),
   }));
   const bot: BotClient = {
@@ -25,11 +27,17 @@ function setup(setting: Record<string, unknown> | null = { enabled: true, roleId
     database: {
       guildVerify: { find: vi.fn(async () => setting) },
       userDiscord: { find: vi.fn(async () => ({ accessToken: "tok", email: "a@example.com" })) },
-      userVerifyLog: { create, findByFingerprintHashes: vi.fn(async () => []) },
+      userVerifyLog: {
+        create,
+        findByFingerprintHashes: vi.fn(async () => []),
+        findByIpHash: vi.fn(async () => []),
+        findByEmailHash: vi.fn(async () => []),
+      },
     },
     fetchGuilds: vi.fn(async () => [{ id: "1" }]),
     bot,
     turnstileSecret: "secret",
+    ipHashKey: "ip-key",
   } as unknown as SubmitDeps;
   return { deps, bot, create };
 }
@@ -183,5 +191,58 @@ describe("submit", () => {
 
     expect(await submit(deps, input)).toEqual({ ok: true });
     expect(bot.sendMessage).toHaveBeenCalledWith("chan", expect.any(Array));
+  });
+
+  it("stores keyed IP and email hashes, never the raw values", async () => {
+    vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
+    const { deps, create } = setup();
+
+    await submit(deps, input);
+
+    const [row] = create.mock.calls[0]! as [Record<string, unknown>];
+    expect(row.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.emailHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.ipHash).not.toBe(row.emailHash);
+    expect(JSON.stringify(row)).not.toContain(input.request.ip);
+    expect(JSON.stringify(row)).not.toContain("a@example.com");
+  });
+
+  it("hashes the email case-insensitively", async () => {
+    vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
+    const lower = setup();
+    const upper = setup();
+    vi.mocked(upper.deps.database.userDiscord.find).mockResolvedValue({
+      accessToken: "tok",
+      email: " A@Example.com ",
+    } as never);
+
+    await submit(lower.deps, input);
+    await submit(upper.deps, input);
+
+    const hashOf = (create: typeof lower.create) =>
+      (create.mock.calls[0]![0] as { emailHash: string }).emailHash;
+    expect(hashOf(upper.create)).toBe(hashOf(lower.create));
+  });
+
+  it("skips IP and email matching when no hash key is configured", async () => {
+    vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
+    const { deps, create } = setup();
+
+    await submit({ ...deps, ipHashKey: undefined }, input);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ipHash: null, emailHash: null }));
+  });
+
+  it("posts what related accounts share, never the email or IP", async () => {
+    vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
+    const { deps, bot } = setup({ enabled: true, roleId: "role", logChannelId: "chan" });
+
+    await submit(deps, input);
+
+    const posted = JSON.stringify(vi.mocked(bot.sendMessage).mock.calls[0]);
+    expect(posted).not.toContain("a@example.com");
+    expect(posted).not.toContain(input.request.ip);
+    expect(posted).toContain("<@200> (200): IPが一緒です、メールアドレスが一緒です");
+    expect(posted).toContain("<@300> (300): メールアドレスが一緒です");
   });
 });

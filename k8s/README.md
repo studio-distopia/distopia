@@ -194,7 +194,7 @@ kubectl create secret generic distopia-env -n distopia \
   --from-literal=PUBLIC_TURNSTILE_SITE_KEY='...' \
   --from-literal=TURNSTILE_SECRET_KEY='...' \
   --from-literal=SEARCHENGINE_RPC_TOKEN='...' \
-  --from-literal=BOT_RPC_TOKEN='...'
+  --from-literal=BOT_RPC_TOKEN='...'   --from-literal=VERIFY_IP_HASH_KEY='...'
 ```
 
 `SEARCHENGINE_RPC_TOKEN` is a shared secret (generate any random value yourself, e.g. `openssl
@@ -205,6 +205,13 @@ see "Search engine RPC (searchengine)" below.
 `BOT_RPC_TOKEN` mirrors that same arrangement once more, direction reversed again: a shared
 secret between `distopia-app` (the caller) and `distopia-bot` (the server), read by both
 Deployments from this same Secret — see "Bot RPC (bot)" below.
+
+`VERIFY_IP_HASH_KEY` (any random value, e.g. `openssl rand -hex 32`) is read only by
+`distopia-verify`: it keys the HMAC of each attempt's IP and email so same-IP/same-email sub-accounts can be
+flagged without storing either raw value. Optional — without it those matches are simply off. Keep it
+stable: rotating it means new attempts no longer match IPs hashed under the old key. On an
+existing cluster, add it with `kubectl -n distopia patch secret distopia-env --type merge -p
+'{"stringData":{"VERIFY_IP_HASH_KEY":"..."}}'` and restart `distopia-verify`.
 
 `PUBLIC_TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` are Cloudflare Turnstile's own keypair
 (https://dash.cloudflare.com/?to=/:account/turnstile) — the CAPTCHA step on

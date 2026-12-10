@@ -14,12 +14,45 @@ export class UserVerifyLogTable extends Base {
 
   // "Shares at least one signal" rather than "matches on every signal" -- two accounts can
   // still share just a GPU fingerprint while differing elsewhere.
+  // All three lookups only see attempts made at or after `since`.
   public async findByFingerprintHashes(
     guildId: string,
     fingerprintHashes: string[],
+    since: Date,
   ): Promise<UserVerifyLog[]> {
     return await this.prisma.userVerifyLog.findMany({
-      where: { guildId, fingerprintHashes: { hasSome: fingerprintHashes } },
+      where: {
+        guildId,
+        fingerprintHashes: { hasSome: fingerprintHashes },
+        createdAt: { gte: since },
+      },
     });
+  }
+
+  public async findByIpHash(
+    guildId: string,
+    ipHash: string,
+    since: Date,
+  ): Promise<UserVerifyLog[]> {
+    return await this.prisma.userVerifyLog.findMany({
+      where: { guildId, ipHash, createdAt: { gte: since } },
+    });
+  }
+
+  public async findByEmailHash(
+    guildId: string,
+    emailHash: string,
+    since: Date,
+  ): Promise<UserVerifyLog[]> {
+    return await this.prisma.userVerifyLog.findMany({
+      where: { guildId, emailHash, createdAt: { gte: since } },
+    });
+  }
+
+  public async deleteOlderThan(before: Date): Promise<number> {
+    const { count } = await this.prisma.userVerifyLog.deleteMany({
+      where: { createdAt: { lt: before } },
+    });
+    return count;
   }
 }
