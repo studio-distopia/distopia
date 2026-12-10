@@ -6,6 +6,7 @@
   import Meta from "#lib/components/Meta.svelte";
   import Title from "#lib/components/Title.svelte";
   import { PUBLIC_TURNSTILE_SITE_KEY } from "$app/env/public";
+  import { resolve } from "$app/paths";
   import { onMount } from "svelte";
 
   type Turnstile = {
@@ -91,6 +92,15 @@
       <PrimaryButton disabled={!turnstileToken || verifying} onclick={submit}>
         {verifying ? "確認中..." : "認証する"}
       </PrimaryButton>
+      <!-- Shown before the click on purpose: performing verification is what the privacy
+           policy treats as consent to sharing the result with this server's admins. -->
+      <p class="notice">
+        「認証する」を押すと、不正なアカウント検知のため、メールアドレス・IPアドレス・端末の情報を取得します。
+        判定結果（サブアカウントの可能性と、その理由「IPが一緒です」等を含みます）はこのサーバーの管理者に共有されますが、メールアドレスやIPアドレスそのものは共有されません。
+        <a href={resolve("/privacy")}>
+          プライバシーポリシー
+        </a>（第4条）に同意のうえ、お進みください。
+      </p>
     {/if}
   </div>
 </Block>
@@ -107,5 +117,15 @@
     align-items: center;
     gap: 14px;
     text-align: center;
+  }
+
+  .notice {
+    max-width: 520px;
+    color: rgb(170, 170, 170);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .notice a {
+    color: rgb(88, 212, 228);
   }
 </style>

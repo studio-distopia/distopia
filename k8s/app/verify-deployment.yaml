@@ -77,9 +77,9 @@ spec:
                 secretKeyRef:
                   name: distopia-env
                   key: TURNSTILE_SECRET_KEY
-            # HMAC key for the stored IP hash behind "IPが一緒です" sub-account matching
-            # (src/submit.ts). Optional: unset just disables same-IP matching. Rotating it
-            # stops new attempts from matching IPs hashed under the old key.
+            # HMAC key for the stored IP/email hashes behind "IPが一緒です"/"メールアドレスが一緒です"
+            # sub-account matching (src/submit.ts). Optional: unset just disables those two
+            # matches. Rotating it stops new attempts from matching rows hashed under the old key.
             - name: VERIFY_IP_HASH_KEY
               valueFrom:
                 secretKeyRef:

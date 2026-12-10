@@ -207,8 +207,8 @@ secret between `distopia-app` (the caller) and `distopia-bot` (the server), read
 Deployments from this same Secret — see "Bot RPC (bot)" below.
 
 `VERIFY_IP_HASH_KEY` (any random value, e.g. `openssl rand -hex 32`) is read only by
-`distopia-verify`: it keys the HMAC of each attempt's IP so same-IP sub-accounts can be flagged
-without storing the raw IP. Optional — without it same-IP matching is simply off. Keep it
+`distopia-verify`: it keys the HMAC of each attempt's IP and email so same-IP/same-email sub-accounts can be
+flagged without storing either raw value. Optional — without it those matches are simply off. Keep it
 stable: rotating it means new attempts no longer match IPs hashed under the old key. On an
 existing cluster, add it with `kubectl -n distopia patch secret distopia-env --type merge -p
 '{"stringData":{"VERIFY_IP_HASH_KEY":"..."}}'` and restart `distopia-verify`.

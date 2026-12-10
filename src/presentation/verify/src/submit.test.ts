@@ -31,7 +31,7 @@ function setup(setting: Record<string, unknown> | null = { enabled: true, roleId
         create,
         findByFingerprintHashes: vi.fn(async () => []),
         findByIpHash: vi.fn(async () => []),
-        findByEmail: vi.fn(async () => []),
+        findByEmailHash: vi.fn(async () => []),
       },
     },
     fetchGuilds: vi.fn(async () => [{ id: "1" }]),
@@ -193,7 +193,7 @@ describe("submit", () => {
     expect(bot.sendMessage).toHaveBeenCalledWith("chan", expect.any(Array));
   });
 
-  it("stores a keyed IP hash, never the raw IP", async () => {
+  it("stores keyed IP and email hashes, never the raw values", async () => {
     vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
     const { deps, create } = setup();
 
@@ -201,16 +201,36 @@ describe("submit", () => {
 
     const [row] = create.mock.calls[0]! as [Record<string, unknown>];
     expect(row.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.emailHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.ipHash).not.toBe(row.emailHash);
     expect(JSON.stringify(row)).not.toContain(input.request.ip);
+    expect(JSON.stringify(row)).not.toContain("a@example.com");
   });
 
-  it("skips IP matching when no hash key is configured", async () => {
+  it("hashes the email case-insensitively", async () => {
+    vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
+    const lower = setup();
+    const upper = setup();
+    vi.mocked(upper.deps.database.userDiscord.find).mockResolvedValue({
+      accessToken: "tok",
+      email: " A@Example.com ",
+    } as never);
+
+    await submit(lower.deps, input);
+    await submit(upper.deps, input);
+
+    const hashOf = (create: typeof lower.create) =>
+      (create.mock.calls[0]![0] as { emailHash: string }).emailHash;
+    expect(hashOf(upper.create)).toBe(hashOf(lower.create));
+  });
+
+  it("skips IP and email matching when no hash key is configured", async () => {
     vi.mocked(evaluate).mockResolvedValue({ allowed: true, vpn: clean });
     const { deps, create } = setup();
 
     await submit({ ...deps, ipHashKey: undefined }, input);
 
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ipHash: null }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ipHash: null, emailHash: null }));
   });
 
   it("posts what related accounts share, never the email or IP", async () => {

@@ -28,7 +28,8 @@ export type SubmitDeps = {
   fetchGuilds: (accessToken: string) => Promise<{ id: string }[] | null>;
   bot: BotClient;
   turnstileSecret: string;
-  // HMAC key for ipHash (VERIFY_IP_HASH_KEY); undefined disables same-IP matching.
+  // HMAC key for ipHash/emailHash (VERIFY_IP_HASH_KEY); undefined disables same-IP and
+  // same-email matching.
   ipHashKey?: string;
 };
 
@@ -107,7 +108,7 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
   }
 
   // Captured once up front so every outcome's log entry carries it.
-  const email = userDiscord?.email ?? null;
+  const email = userDiscord?.email?.trim().toLowerCase() || null;
   const outcome = await evaluate({
     guildId: body.guildId,
     userId,
@@ -121,8 +122,8 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
     userId,
     guildId: body.guildId,
     fingerprint: extra,
-    email,
-    ipHash: request.ip && deps.ipHashKey ? hashIp(deps.ipHashKey, request.ip) : null,
+    ipHash: request.ip && deps.ipHashKey ? keyedHash(deps.ipHashKey, "ip", request.ip) : null,
+    emailHash: email && deps.ipHashKey ? keyedHash(deps.ipHashKey, "email", email) : null,
     isVpn: outcome.vpn.isVpn,
     isProxy: outcome.vpn.isProxy,
     isTor: outcome.vpn.isTor,
@@ -150,7 +151,8 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
   return { ok: true };
 }
 
-// Keyed so the stored hash can't be reversed by hashing all ~4 billion IPv4 addresses.
-function hashIp(key: string, ip: string): string {
-  return createHmac("sha256", key).update(ip).digest("hex");
+// Keyed so a stored hash can't be reversed by brute force (all ~4 billion IPv4 addresses, or a
+// list of known emails). The kind prefix keeps an IP and an email from ever hashing alike.
+function keyedHash(key: string, kind: "ip" | "email", value: string): string {
+  return createHmac("sha256", key).update(`${kind}:${value}`).digest("hex");
 }
