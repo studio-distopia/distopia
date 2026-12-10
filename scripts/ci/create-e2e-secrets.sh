@@ -20,6 +20,8 @@ db_url=$(printf 'postgresql://%s:%s@%s:5432/distopia' distopia distopia-e2e-test
 # Purely internal shared secret for distopia-searchengine's RPC within this one test cluster -- nothing external needs to know them
 # in advance, so they're generated here rather than sourced from a GitHub Actions secret.
 searchengine_rpc_token=$(openssl rand -hex 32)
+user_discord_encryption_key=$(openssl rand -hex 32)
+jwt_secret=$(openssl rand -hex 32)
 cat <<EOF | kubectl apply -f -
 apiVersion: v1
 kind: Secret
@@ -56,4 +58,6 @@ stringData:
   PUBLIC_SENTRY_DSN: "$PUBLIC_SENTRY_DSN"
   SENTRY_AUTH_TOKEN: "$SENTRY_AUTH_TOKEN"
   SEARCHENGINE_RPC_TOKEN: "$searchengine_rpc_token"
+  USER_DISCORD_ENCRYPTION_KEY: "$user_discord_encryption_key"
+  JWT_SECRET: "$jwt_secret"
 EOF

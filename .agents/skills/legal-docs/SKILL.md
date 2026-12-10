@@ -53,6 +53,10 @@ The markdown goes through `MarkDown.svelte`, which substitutes `DISCORD_INVITE_L
   both stated in 第4条/第9条. Changing the log, what `UserVerifyLog` stores, or either number
   means updating the policy too. The `/verify/[guildId]` page carries the pre-click consent
   notice — keep it in sync as well.
+- **Privacy 第8条/第9条** state that OAuth2 tokens/email are encrypted (`USER_DISCORD_ENCRYPTION_KEY`,
+  `infra-database`'s `UserDiscordTable`), revoked and deleted after `OAUTH2_INACTIVE_DAYS` (90,
+  `app-core/src/OAuth2.ts`) without a login or session renewal, and that DB backups are pruned
+  after 14 days (`k8s/db/backup-cronjob.yaml`). Change the policy with any of those.
 - Bump `制定・最終改定日` at the bottom of each document you change.
 
 ## Consent model

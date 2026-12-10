@@ -7,6 +7,11 @@ import type { AppState } from "./AppState";
 import { Base } from "./Base";
 import type { Guild } from "./Guild";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Longer than a session JWT's 8-week lifetime, so a user past this can't still be logged in.
+// The privacy policy (Privacy.md 第9条) states this period -- change both together.
+export const OAUTH2_INACTIVE_DAYS = 90;
+
 export class OAuth2 extends Base {
   constructor(
     state: AppState,
@@ -41,9 +46,22 @@ export class OAuth2 extends Base {
     for (const {
       userId,
       refreshToken,
+      email,
       updatedAt,
+      lastSeenAt,
     } of await this.state.database.userDiscord.findAll()) {
-      if (Date.now() > updatedAt.getTime() + 6 * 24 * 60 * 60 * 1000) {
+      if (Date.now() > lastSeenAt.getTime() + OAUTH2_INACTIVE_DAYS * DAY_MS) {
+        // Transient failures throw: keep the tokens and retry the revoke on the next run.
+        const revoked = await this.state.discord.oauth2.revokeToken(refreshToken).then(
+          () => true,
+          () => false,
+        );
+        if (revoked) {
+          deleteQuery.push(userId);
+        }
+        continue;
+      }
+      if (Date.now() > updatedAt.getTime() + 6 * DAY_MS) {
         // Transient failures throw: keep the tokens and retry on the next run.
         const updatedData = await this.state.discord.oauth2
           .resetAccessToken(refreshToken)
@@ -56,6 +74,7 @@ export class OAuth2 extends Base {
             userId,
             refreshToken: updatedData.refreshToken,
             accessToken: updatedData.accessToken,
+            email,
           });
         } else {
           deleteQuery.push(userId);
@@ -65,6 +84,12 @@ export class OAuth2 extends Base {
 
     await this.state.database.userDiscord.upsertAll(upsertQuery);
     await this.state.database.userDiscord.deleteAll(deleteQuery);
+  }
+
+  // Called on every session sign (login and renewal), so an active user never hits the
+  // inactivity revoke in updateTokens.
+  public async markSeen(userId: string) {
+    await this.state.database.userDiscord.markSeen(userId);
   }
 
   public async codeToUser(code: string) {
@@ -87,6 +112,7 @@ export class OAuth2 extends Base {
       accessToken,
       refreshToken,
       email: user.email,
+      lastSeenAt: new Date(),
     });
 
     const { id, email, username, avatarUrl, bannerUrl } = user;

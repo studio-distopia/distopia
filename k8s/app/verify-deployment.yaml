@@ -106,6 +106,13 @@ spec:
                 secretKeyRef:
                   name: distopia-env
                   key: BOT_RPC_TOKEN
+            # Decrypts the user's stored OAuth2 token/email (infra-database's UserDiscordTable).
+            # Must match distopia-app/distopia-schedulemanager, which get it via envFrom.
+            - name: USER_DISCORD_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: distopia-env
+                  key: USER_DISCORD_ENCRYPTION_KEY
           volumeMounts:
             # Optional -- the one thing actually private here. `optional: true` means the
             # Pod starts fine with no Secret at all, in which case this path just keeps the

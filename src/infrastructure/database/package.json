@@ -16,6 +16,7 @@
     "lint:prisma": "prisma format --check && prisma validate",
     "lint:fix": "oxlint --fix --config ../../../lib/template/oxlint.config.ts",
     "format": "prisma format && oxfmt --config ../../../lib/template/oxfmt.config.ts",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "deploy-db": "prisma migrate deploy",
     "setup": "bun run deploy-db && bun run build"
@@ -33,6 +34,7 @@
     "dotenv": "18.0.7",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "vitest": "catalog:",
     "zod-prisma-types": "3.3.11"
   },
   "peerDependencies": {

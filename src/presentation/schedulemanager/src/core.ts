@@ -36,6 +36,6 @@ export const core = new AppCore({
     token: env.SEARCHENGINE_RPC_TOKEN,
   }),
   discord,
-  database: genDatabaseClient(env.DATABASE_URL),
+  database: genDatabaseClient(env.DATABASE_URL, env.USER_DISCORD_ENCRYPTION_KEY),
   redis,
 });

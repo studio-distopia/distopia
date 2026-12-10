@@ -194,8 +194,19 @@ kubectl create secret generic distopia-env -n distopia \
   --from-literal=PUBLIC_TURNSTILE_SITE_KEY='...' \
   --from-literal=TURNSTILE_SECRET_KEY='...' \
   --from-literal=SEARCHENGINE_RPC_TOKEN='...' \
-  --from-literal=BOT_RPC_TOKEN='...'   --from-literal=VERIFY_IP_HASH_KEY='...'
+  --from-literal=BOT_RPC_TOKEN='...'   --from-literal=VERIFY_IP_HASH_KEY='...'   --from-literal=USER_DISCORD_ENCRYPTION_KEY='...'   --from-literal=JWT_SECRET='...'
 ```
+
+`USER_DISCORD_ENCRYPTION_KEY` (required, e.g. `openssl rand -hex 32`) is the AES-256-GCM key for
+the OAuth2 access/refresh tokens and email in `UserDiscord`, read by `distopia-app`,
+`distopia-schedulemanager` and `distopia-verify`. Never rotate it in place: rows encrypted under
+the old key become unreadable. `JWT_SECRET` (required, read only by `distopia-app`) is mixed into
+every session JWT's signing key so the keys stored in the DB can't forge sessions on their own;
+changing it logs everyone out. Both are kept out of the DB on purpose -- a DB or R2 backup leak
+alone then exposes neither tokens nor sessions. On an existing cluster, add them with `kubectl -n
+distopia patch secret distopia-env --type merge -p
+'{"stringData":{"USER_DISCORD_ENCRYPTION_KEY":"...","JWT_SECRET":"..."}}'` **before** the image
+that needs them rolls out.
 
 `SEARCHENGINE_RPC_TOKEN` is a shared secret (generate any random value yourself, e.g. `openssl
 rand -hex 32`) between `distopia-app`/`distopia-bot`/`distopia-schedulemanager` (the callers) and

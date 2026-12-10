@@ -111,6 +111,18 @@ export class OAuth2Controller {
     return tokens && { accessToken: tokens.access_token, refreshToken: tokens.refresh_token };
   }
 
+  // Revoking the refresh token ends the whole grant, access token included. A 400 means the
+  // token is already invalid -- the same end state -- so only other failures throw, letting the
+  // caller keep the row and retry.
+  public async revokeToken(refreshToken: string): Promise<void> {
+    await this.oauth.revokeToken(refreshToken, "refresh_token").catch((error: unknown) => {
+      if (error instanceof DiscordOAuth2Error && error.status === 400) {
+        return;
+      }
+      throw error;
+    });
+  }
+
   public async joinGuild(
     userId: string,
     guildId: string,
