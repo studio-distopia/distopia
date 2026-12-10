@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Home page (/)
 
@@ -50,9 +50,16 @@ test("clicking the search button navigates to /search", async ({ page }) => {
   expect(page.url()).toContain("/search");
 });
 
+// The real tags replace window.adsbygoogle with their own object once they run, so block them:
+// these tests check what the page hands to the tag, not Google's behavior.
+async function blockGoogleTags(page: Page) {
+  await page.route(/googlesyndication\.com|googletagmanager\.com/, (route) => route.abort());
+}
+
 test("loads nothing third-party before a cookie choice, and everything after consent", async ({
   page,
 }) => {
+  await blockGoogleTags(page);
   await page.goto("/");
   const banner = page.getByRole("region", { name: "Cookieの利用について" });
   await expect(banner).toBeVisible();
@@ -76,6 +83,7 @@ test("loads nothing third-party before a cookie choice, and everything after con
 });
 
 test("serves only non-personalized ads after cookie consent is denied", async ({ page }) => {
+  await blockGoogleTags(page);
   await page.goto("/");
   await page.getByRole("button", { name: "拒否する" }).click();
   await page.reload();
@@ -92,6 +100,7 @@ test("serves only non-personalized ads after cookie consent is denied", async ({
 });
 
 test("defers to Google's CMP for EEA visitors", async ({ page }) => {
+  await blockGoogleTags(page);
   await page.setExtraHTTPHeaders({ "cf-ipcountry": "DE" });
   await page.goto("/");
   await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(1);
