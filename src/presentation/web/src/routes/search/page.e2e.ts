@@ -227,6 +227,8 @@ test("submitting a new term via Enter replaces the displayed results", async ({ 
 test("the URL is updated with the new search term after Enter", async ({ page }) => {
   await mockSearch(page, []);
   await page.goto("/search?w=initial");
+  // Typing before hydration and the initial search finish loses the Enter (flaky in CI).
+  await expect(page.getByText("0件のサーバーがヒット")).toBeVisible();
 
   await page.locator("#search-input").fill("updated");
   await page.locator("#search-input").press("Enter");
