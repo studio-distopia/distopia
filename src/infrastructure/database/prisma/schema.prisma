@@ -211,9 +211,16 @@ model UserVerifyLog {
   // Other userIds that shared at least one of those hashes in this guild as of this attempt
   // -- frozen in at write time, not recomputed later. Best-effort sub-account signal.
   relatedUserIds    String[] @default([])
-  // The OAuth2 email on file for this user (UserDiscord.email, set at login) -- captured here
-  // purely for the admin-facing log, e.g. to spot multiple accounts sharing one email.
+  // The OAuth2 email on file for this user (UserDiscord.email, set at login) -- kept only to
+  // match other accounts sharing it (sameEmailUserIds); never shown in the guild log.
   email             String?
+  // HMAC-SHA256 of this attempt's IP under VERIFY_IP_HASH_KEY (null when unset or no IP) --
+  // the raw IP is never stored, and the key keeps the hash from being brute-forced back.
+  ipHash            String?
+  // Other userIds in this guild whose earlier attempts shared this ipHash / this email --
+  // frozen at write time like relatedUserIds, so the log can say *why* accounts look related.
+  sameIpUserIds     String[] @default([])
+  sameEmailUserIds  String[] @default([])
   // infra-aip's checkVpn result for this attempt's IP, flattened. All false/null when the
   // check wasn't run (blockVpn disabled) or failed outright -- not distinguished from a
   // genuine "clean IP" result here since the log entry's `success` already reflects whether
@@ -226,6 +233,8 @@ model UserVerifyLog {
 
   @@index([userId])
   @@index([guildId])
+  @@index([guildId, ipHash])
+  @@index([guildId, email])
 }
 
 model GuildDictionary {

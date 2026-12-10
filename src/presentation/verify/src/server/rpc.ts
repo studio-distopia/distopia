@@ -10,7 +10,7 @@ import * as plugin from "../plugin";
 import { submit, type SubmitDeps } from "../submit";
 
 const { VERIFY_RPC_PORT, VERIFY_RPC_TOKEN, TURNSTILE_SECRET_KEY, DATABASE_URL } = process.env;
-const { BOT_RPC_URL, BOT_RPC_TOKEN } = process.env;
+const { BOT_RPC_URL, BOT_RPC_TOKEN, VERIFY_IP_HASH_KEY } = process.env;
 if (
   !VERIFY_RPC_PORT ||
   !VERIFY_RPC_TOKEN ||
@@ -29,6 +29,7 @@ const deps: SubmitDeps = {
   fetchGuilds: fetchOAuth2Guilds,
   bot: createBotClient(BOT_RPC_URL, BOT_RPC_TOKEN),
   turnstileSecret: TURNSTILE_SECRET_KEY,
+  ipHashKey: VERIFY_IP_HASH_KEY || undefined,
 };
 
 // ClusterIP-only (see k8s/app/verify-networkpolicy.yaml) -- only distopia-app is allowed to

@@ -22,4 +22,15 @@ export class UserVerifyLogTable extends Base {
       where: { guildId, fingerprintHashes: { hasSome: fingerprintHashes } },
     });
   }
+
+  public async findByIpHash(guildId: string, ipHash: string): Promise<UserVerifyLog[]> {
+    return await this.prisma.userVerifyLog.findMany({ where: { guildId, ipHash } });
+  }
+
+  // Case-insensitive: the same mailbox can come back from Discord with different casing.
+  public async findByEmail(guildId: string, email: string): Promise<UserVerifyLog[]> {
+    return await this.prisma.userVerifyLog.findMany({
+      where: { guildId, email: { equals: email, mode: "insensitive" } },
+    });
+  }
 }

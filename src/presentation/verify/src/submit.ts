@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { logVerifyResult } from "app-core/VerifyLog";
 import type { VerifyRequestContext } from "distopia";
 import type { DatabaseClient } from "infra-database/types";
@@ -26,6 +28,8 @@ export type SubmitDeps = {
   fetchGuilds: (accessToken: string) => Promise<{ id: string }[] | null>;
   bot: BotClient;
   turnstileSecret: string;
+  // HMAC key for ipHash (VERIFY_IP_HASH_KEY); undefined disables same-IP matching.
+  ipHashKey?: string;
 };
 
 export type SubmitInput = {
@@ -118,6 +122,7 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
     guildId: body.guildId,
     fingerprint: extra,
     email,
+    ipHash: request.ip && deps.ipHashKey ? hashIp(deps.ipHashKey, request.ip) : null,
     isVpn: outcome.vpn.isVpn,
     isProxy: outcome.vpn.isProxy,
     isTor: outcome.vpn.isTor,
@@ -143,4 +148,9 @@ export async function submit(deps: SubmitDeps, input: SubmitInput): Promise<Subm
   const row = await logVerifyResult(database, { ...logFields, success: true });
   await postVerifyLog(bot, setting, row, null, request);
   return { ok: true };
+}
+
+// Keyed so the stored hash can't be reversed by hashing all ~4 billion IPv4 addresses.
+function hashIp(key: string, ip: string): string {
+  return createHmac("sha256", key).update(ip).digest("hex");
 }

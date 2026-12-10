@@ -8,10 +8,12 @@ function fakeState(existing: UserVerifyLog[]) {
     async (input: Partial<UserVerifyLog>) => ({ id: 1, ...input }) as UserVerifyLog,
   );
   const findByFingerprintHashes = vi.fn(async (_guildId: string, _hashes: string[]) => existing);
+  const findByIpHash = vi.fn(async (_guildId: string, _ipHash: string) => existing);
+  const findByEmail = vi.fn(async (_guildId: string, _email: string) => existing);
   const database = {
-    userVerifyLog: { create, findByFingerprintHashes },
+    userVerifyLog: { create, findByFingerprintHashes, findByIpHash, findByEmail },
   } as unknown as Pick<DatabaseClient, "userVerifyLog">;
-  return { database, create, findByFingerprintHashes };
+  return { database, create, findByFingerprintHashes, findByIpHash, findByEmail };
 }
 
 describe("logVerifyResult", () => {
@@ -24,6 +26,8 @@ describe("logVerifyResult", () => {
         fingerprint: undefined,
         fingerprintHashes: [],
         relatedUserIds: [],
+        sameIpUserIds: [],
+        sameEmailUserIds: [],
       }),
     );
   });
@@ -52,5 +56,24 @@ describe("logVerifyResult", () => {
     expect(stored.fingerprintHashes).toHaveLength(3);
     expect(stored.relatedUserIds).toEqual(expect.arrayContaining(["u2", "u3"]));
     expect(stored.relatedUserIds).not.toContain("u1");
+  });
+
+  test("flags other users who share the IP hash or the email, excluding self", async () => {
+    const existing = [{ userId: "u2" }, { userId: "u1" }] as UserVerifyLog[];
+    const { database, create, findByIpHash, findByEmail } = fakeState(existing);
+
+    await logVerifyResult(database, {
+      userId: "u1",
+      guildId: "g1",
+      success: true,
+      ipHash: "h",
+      email: "a@example.com",
+    });
+
+    expect(findByIpHash).toHaveBeenCalledWith("g1", "h");
+    expect(findByEmail).toHaveBeenCalledWith("g1", "a@example.com");
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ ipHash: "h", sameIpUserIds: ["u2"], sameEmailUserIds: ["u2"] }),
+    );
   });
 });

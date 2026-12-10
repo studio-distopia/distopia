@@ -24,6 +24,8 @@ export async function logVerifyResult(
     // resolved by the caller -- this just persists them alongside the fingerprint signal, it
     // never fetches or checks either itself.
     email?: string | null;
+    // Already keyed-hashed by the caller (presentation-verify holds the key); never a raw IP.
+    ipHash?: string | null;
     isVpn?: boolean;
     isProxy?: boolean;
     isTor?: boolean;
@@ -36,7 +38,18 @@ export async function logVerifyResult(
 
   const hashes = fingerprintHashes(fingerprint);
   const relatedUserIds = hashes.length
-    ? await findRelatedUserIds(database, input.guildId, input.userId, hashes)
+    ? otherUserIds(
+        await database.userVerifyLog.findByFingerprintHashes(input.guildId, hashes),
+        input.userId,
+      )
+    : [];
+  const ipHash = input.ipHash ?? null;
+  const sameIpUserIds = ipHash
+    ? otherUserIds(await database.userVerifyLog.findByIpHash(input.guildId, ipHash), input.userId)
+    : [];
+  const email = input.email ?? null;
+  const sameEmailUserIds = email
+    ? otherUserIds(await database.userVerifyLog.findByEmail(input.guildId, email), input.userId)
     : [];
 
   return await database.userVerifyLog.create({
@@ -46,7 +59,10 @@ export async function logVerifyResult(
     fingerprint,
     fingerprintHashes: hashes,
     relatedUserIds,
-    email: input.email ?? null,
+    email,
+    ipHash,
+    sameIpUserIds,
+    sameEmailUserIds,
     isVpn: input.isVpn ?? false,
     isProxy: input.isProxy ?? false,
     isTor: input.isTor ?? false,
@@ -54,16 +70,9 @@ export async function logVerifyResult(
   });
 }
 
-// Best-effort sub-account signal: two verify attempts in the same guild that share at least
-// one fingerprint signal hash are flagged as related. Only as strong as whatever signal the
-// plugin's collect() actually captures -- no plugin (or one that returns nothing) yields no
-// matches.
-async function findRelatedUserIds(
-  database: Pick<DatabaseClient, "userVerifyLog">,
-  guildId: string,
-  userId: string,
-  hashes: string[],
-): Promise<string[]> {
-  const logs = await database.userVerifyLog.findByFingerprintHashes(guildId, hashes);
+// Best-effort sub-account signals, all scoped to one guild: a shared fingerprint signal hash, a
+// shared IP hash, or a shared email. Fingerprint matching is only as strong as whatever the
+// plugin's collect() captures -- no plugin (or one that returns nothing) yields no matches.
+function otherUserIds(logs: UserVerifyLog[], userId: string): string[] {
   return [...new Set(logs.map((log) => log.userId).filter((id) => id !== userId))];
 }
