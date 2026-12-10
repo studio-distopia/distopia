@@ -4,6 +4,7 @@ export type UserDiscord = {
   refreshToken: string;
   email: string | null;
   updatedAt: Date;
+  lastSeenAt: Date;
 };
 
 export type UserDiscordUpsertInput = Pick<UserDiscord, "userId" | "accessToken" | "refreshToken"> &

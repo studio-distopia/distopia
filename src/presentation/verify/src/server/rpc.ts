@@ -10,22 +10,23 @@ import * as plugin from "../plugin";
 import { submit, type SubmitDeps } from "../submit";
 
 const { VERIFY_RPC_PORT, VERIFY_RPC_TOKEN, TURNSTILE_SECRET_KEY, DATABASE_URL } = process.env;
-const { BOT_RPC_URL, BOT_RPC_TOKEN, VERIFY_IP_HASH_KEY } = process.env;
+const { BOT_RPC_URL, BOT_RPC_TOKEN, VERIFY_IP_HASH_KEY, USER_DISCORD_ENCRYPTION_KEY } = process.env;
 if (
   !VERIFY_RPC_PORT ||
   !VERIFY_RPC_TOKEN ||
   !TURNSTILE_SECRET_KEY ||
   !DATABASE_URL ||
   !BOT_RPC_URL ||
-  !BOT_RPC_TOKEN
+  !BOT_RPC_TOKEN ||
+  !USER_DISCORD_ENCRYPTION_KEY
 ) {
   throw new Error(
-    "VERIFY_RPC_PORT, VERIFY_RPC_TOKEN, TURNSTILE_SECRET_KEY, DATABASE_URL, BOT_RPC_URL and BOT_RPC_TOKEN are required",
+    "VERIFY_RPC_PORT, VERIFY_RPC_TOKEN, TURNSTILE_SECRET_KEY, DATABASE_URL, BOT_RPC_URL, BOT_RPC_TOKEN and USER_DISCORD_ENCRYPTION_KEY are required",
   );
 }
 
 const deps: SubmitDeps = {
-  database: genDatabaseClient(DATABASE_URL),
+  database: genDatabaseClient(DATABASE_URL, USER_DISCORD_ENCRYPTION_KEY),
   fetchGuilds: fetchOAuth2Guilds,
   bot: createBotClient(BOT_RPC_URL, BOT_RPC_TOKEN),
   turnstileSecret: TURNSTILE_SECRET_KEY,

@@ -27,4 +27,6 @@ export const variables = defineEnvVars({
   SEARCHENGINE_RPC_TOKEN: { schema: (input) => input ?? "" },
   VERIFY_RPC_URL: { schema: (input) => input ?? "" },
   VERIFY_RPC_TOKEN: { schema: (input) => input ?? "" },
+  USER_DISCORD_ENCRYPTION_KEY: { schema: (input) => input ?? "" },
+  JWT_SECRET: { schema: (input) => input ?? "" },
 });

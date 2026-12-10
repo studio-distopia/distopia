@@ -29,6 +29,9 @@ env:
   BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
   BOT_SECRET: ${{ secrets.BOT_SECRET }}
   BOT_RPC_TOKEN: ci-bot-rpc-token
+  # Test-only values for the ci-dev container, same reasoning as BOT_RPC_TOKEN above.
+  USER_DISCORD_ENCRYPTION_KEY: ci-user-discord-encryption-key
+  JWT_SECRET: ci-jwt-secret
 
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
   REDIS_URL: redis://distopia-redis:6379

@@ -49,8 +49,13 @@ export class DatabaseClient extends Base {
   public readonly ticket = new TicketTable(this.prisma);
   public readonly userBlackList = new UserBlackListTable(this.prisma);
   public readonly userDictionary = new UserDictionaryTable(this.prisma);
-  public readonly userDiscord = new UserDiscordTable(this.prisma);
   public readonly user = new UserTable(this.prisma);
   public readonly userVerifyLog = new UserVerifyLogTable(this.prisma);
   public readonly userWeb = new UserWebTable(this.prisma);
+  public readonly userDiscord: UserDiscordTable;
+
+  constructor(prisma: ConstructorParameters<typeof Base>[0], userDiscordSecret?: string) {
+    super(prisma);
+    this.userDiscord = new UserDiscordTable(prisma, userDiscordSecret);
+  }
 }

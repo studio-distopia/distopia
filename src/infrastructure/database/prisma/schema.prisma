@@ -39,12 +39,17 @@ model UserWeb {
   jwtVerifyKey Bytes? @unique
 }
 
+// accessToken/refreshToken/email are AES-256-GCM ciphertext under USER_DISCORD_ENCRYPTION_KEY
+// (UserDiscordTable encrypts/decrypts), so a DB or backup dump alone doesn't expose them.
 model UserDiscord {
   userId       String   @id
   accessToken  String
   refreshToken String
   email        String?
   updatedAt    DateTime @updatedAt
+  // Last login or session renewal. app-core's OAuth2.updateTokens revokes and deletes the row
+  // once this is older than its inactivity window.
+  lastSeenAt   DateTime @default(now())
 }
 
 model Friend {

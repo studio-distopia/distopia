@@ -1,3 +1,4 @@
+import { JWT_SECRET } from "$app/env/private";
 import { core } from "./core";
 import type { JWTAlg } from "infra-database/types";
 import jwt from "jsonwebtoken";
@@ -23,10 +24,23 @@ export type VerifyResult = {
 const fourteenDays = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * Signs and verifies session JWTs. Each token is HMAC'd with the current
- * server-wide signing key concatenated with the target user's own
- * "verify key" (`core.jwt`), so rotating a single user's verify key
- * invalidates only that user's outstanding tokens, not everyone's.
+ * HMAC key for a session JWT: the env-only `JWT_SECRET`, then the rotating server-wide key and
+ * the user's own verify key (both stored in the DB). Leading with a secret the DB never holds
+ * means a DB or backup leak alone can't forge sessions. Checked here rather than at startup so
+ * `vite build` can import this module without the secret; an unset one fails every sign/verify.
+ */
+export function signingKey(serverKey: Uint8Array, userVerifyKey: Uint8Array): Buffer {
+  if (!JWT_SECRET) {
+    throw new Error("JWT_SECRET is required");
+  }
+  return Buffer.concat([Buffer.from(JWT_SECRET), serverKey, userVerifyKey]);
+}
+
+/**
+ * Signs and verifies session JWTs. Each token is HMAC'd with `signingKey`,
+ * which includes the target user's own "verify key" (`core.jwt`), so rotating
+ * a single user's verify key invalidates only that user's outstanding tokens,
+ * not everyone's.
  *
  * `verify()` also silently re-signs (rotates) a payload into a fresh
  * 8-week token whenever the presented one is within 14 days of expiry;
@@ -47,15 +61,17 @@ export class JWTClient {
       return null;
     }
 
-    return jwt.sign(
+    const token = jwt.sign(
       payload satisfies JWTPayload,
-      Buffer.concat([currKey.value.key, userVerifyKey]),
+      signingKey(currKey.value.key, userVerifyKey),
       {
         algorithm: currKey.value.alg,
         keyid: currKey.id.toString(),
         expiresIn: "8Weeks",
       },
     );
+    await core.oauth2.markSeen(payload.userId);
+    return token;
   }
 
   public async verify(token: string): Promise<VerifyResult> {
@@ -92,7 +108,7 @@ export class JWTClient {
         return { payload: null };
       }
 
-      const verified = jwt.verify(token, Buffer.concat([value.key, userKey]), {
+      const verified = jwt.verify(token, signingKey(value.key, userKey), {
         algorithms: [value.alg],
         complete: true,
       });

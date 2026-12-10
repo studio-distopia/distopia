@@ -656,6 +656,7 @@
         "dotenv": "18.0.7",
         "oxfmt": "catalog:",
         "oxlint": "catalog:",
+        "vitest": "catalog:",
         "zod-prisma-types": "3.3.11",
       },
       "peerDependencies": {

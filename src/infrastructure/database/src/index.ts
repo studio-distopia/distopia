@@ -11,8 +11,10 @@ function genPrismaClient(databaseUrl: string) {
   });
 }
 
-export function genDatabaseClient(databaseUrl: string) {
-  return new DatabaseClient(genPrismaClient(databaseUrl));
+// userDiscordSecret (USER_DISCORD_ENCRYPTION_KEY) is only needed by processes that read or
+// write UserDiscord's OAuth2 tokens: web, schedulemanager and verify.
+export function genDatabaseClient(databaseUrl: string, userDiscordSecret?: string) {
+  return new DatabaseClient(genPrismaClient(databaseUrl), userDiscordSecret);
 }
 
 export * from "./DatabaseClient/index";
