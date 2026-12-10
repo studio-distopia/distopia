@@ -1,0 +1,16 @@
+(function(){try{var e=typeof window<`u`?window:typeof global<`u`?global:typeof globalThis<`u`?globalThis:typeof self<`u`?self:{};e.SENTRY_RELEASE={id:`1eaed06cd1858d76140c964393658cb63d726ba4`};var t=new e.Error().stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]=`63a07715-5308-43bc-a0ae-eaa366c44fa3`,e._sentryDebugIdIdentifier=`sentry-dbid-63a07715-5308-43bc-a0ae-eaa366c44fa3`)}catch{}})();import{n as e}from"./rolldown-runtime-B2xWau3N.js";import{Kt as t,Rt as n,Ut as r,Wt as i,X as a,_n as o,_t as s,cn as c,dt as l,kt as u,nn as d,qt as f,sn as p,t as m,tt as h,v as g,wn as _,yt as v}from"./client-CS7O8Xhv.js";import{n as y,t as b}from"./MarkDown-BZqzb8PO.js";import{i as x,n as S}from"./constant-C5k4c14x.js";import{i as C,n as w,r as T,t as E}from"./create-runtime-stories-DYslNZdW.js";import{n as D,t as O}from"./Meta-BJFUeVBI.js";import{n as k,t as A}from"./Block-8L_b09oq.js";import{n as j,t as M}from"./Title-B87RiMji.js";function N(e,i){c(i,!0);var a=F(),u=r(a),d=t(u),m=f(u,2),_=r(m),v=t(_,!0),y=f(_,2),b=e=>{var a=P(),c=r(a),u=t(c,!0);o(a),n(()=>{g(c,`href`,i.supporter.invite),l(u,i.supporter.invite)}),s(e,a)};h(y,e=>{i.supporter.invite&&e(b)}),o(m),o(a),n(()=>{g(d,`src`,i.supporter.icon),l(v,i.supporter.name)}),s(e,a),p()}var P,F;function I(){return(I=e((()=>{_(),m(),P=v(`<p><a rel="external"> </a></p>`),F=v(`<div class="supporter svelte-86u3rm"><div><img class="icon svelte-86u3rm" alt=""/></div> <div><p> </p> <!></div></div>`),N.__docgen={data:[{name:`supporter`,visibility:`public`,keywords:[{name:`required`,description:``}],kind:`let`,type:{kind:`type`,type:`object`,text:`Supporter`},static:!1,readonly:!1}],name:`Content.svelte`}})))()}var L;function R(){return(R=e((()=>{L=`# 支援団体って何をするの?
+
+- 新しい機能の事前テストやデバッグなどへの協力
+- Distopiaの新バージョンリリース時にサーバーでの宣伝
+- 新機能の提案や既存機能の改善案の提出
+
+## どうやったら支援団体になれるの?
+
+サーバーのメンバー数などが比較的多く、アクティブに活動をされているサーバーが支援団体に入ることが出来ます。
+
+応募サーバーがDistopiaの支援団体に適しているかどうかはDistopia運営が実際にサーバーに赴き判断させていただきます。
+
+判断基準はサーバーメンバー数、アクティブ率、サーバーコンセプト、民度、などです。
+
+支援団体になりたいサーバーがありましたら[公式Discordサーバー](DISCORD_INVITE_LINK)にて問い合わせお願いします。
+`})))()}function z(e){b(e,{get content(){return L}})}function B(){return(B=e((()=>{_(),m(),y(),R(),z.__docgen={data:[],name:`Explain.svelte`}})))()}function V(e,t){c(t,!0);var n=U(),r=i(n);{let e=d(()=>`サポートサーバーに関する説明です。支援団体等が記載されています。`);O(r,{title:`Supporter`,get description(){return u(e)}})}var o=f(r,2);A(o,{children:(e,t)=>{var n=H(),r=i(n);M(r,{content:`現在の支援団体一覧`});var o=f(r,2);a(o,16,()=>x,e=>e,(e,t)=>{N(e,{get supporter(){return t}})}),s(e,n)},$$slots:{default:!0}});var l=f(o,2);A(l,{children:(e,t)=>{z(e,{})},$$slots:{default:!0}}),s(e,n),p()}var H,U;function W(){return(W=e((()=>{_(),m(),k(),D(),I(),B(),j(),S(),H=v(`<!> <!>`,1),U=v(`<!> <!> <!>`,1),V.__docgen={data:[],name:`+page.svelte`}})))()}function G(e,t){c(t,!0),q(e,{name:`支援団体一覧`,parameters:{__svelteCsf:{rawCode:`<Page {...args} />`}}}),p()}var K,q,J,Y,X;function Z(){return(Z=e((()=>{_(),W(),C(),m(),w(),K={title:`Pages/Supporter`,component:V},{Story:q}=T(K),G.__docgen={data:[],name:`Supporter.stories.svelte`},J=E(G,K),Y=[`支援団体一覧`],X={...J.支援団体一覧,tags:[`svelte-csf-v5`]}})))()}Z();export{Y as __namedExportsOrder,K as default,X as 支援団体一覧};
