@@ -10,7 +10,7 @@
   "scripts": {
     "start": "bun run ../../../scripts/sync-verify-plugins.ts && bun run src/index.ts",
     "dev": "bun run ../../../scripts/sync-verify-plugins.ts && bun --env-file=../../../.env run src/index.ts",
-    "test": "vitest run",
+    "test": "vitest run --dir src",
     "lint": "oxfmt --check --config ../../../lib/template/oxfmt.config.ts && oxlint --config ../../../lib/template/oxlint.config.ts",
     "lint:fix": "oxlint --fix --config ../../../lib/template/oxlint.config.ts",
     "format": "oxfmt --config ../../../lib/template/oxfmt.config.ts",
