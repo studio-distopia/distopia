@@ -69,10 +69,9 @@ test("loads nothing third-party before a cookie choice, and everything after con
   await banner.getByRole("button", { name: "同意する" }).click();
   await expect(banner).toBeHidden();
   await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(1);
-  // Only count our own tag: partytown may add its own copy of a script it failed to fetch.
-  await expect(page.locator('script[type="text/partytown"][src*="googletagmanager"]')).toHaveCount(
-    1,
-  );
+  // partytown rewrites the tag's type once processed and may add its own copy of a script it
+  // failed to fetch, so only require that the GA tag got added.
+  await expect(page.locator('script[src*="googletagmanager"]').first()).toBeAttached();
   expect(
     await page.evaluate(
       () =>
