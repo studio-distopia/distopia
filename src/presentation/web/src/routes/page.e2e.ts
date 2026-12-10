@@ -49,3 +49,59 @@ test("clicking the search button navigates to /search", async ({ page }) => {
   }).toPass();
   expect(page.url()).toContain("/search");
 });
+
+test("loads nothing third-party before a cookie choice, and everything after consent", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const banner = page.getByRole("region", { name: "Cookieの利用について" });
+  await expect(banner).toBeVisible();
+  await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(0);
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(0);
+
+  await banner.getByRole("button", { name: "同意する" }).click();
+  await expect(banner).toBeHidden();
+  await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as { adsbygoogle?: { requestNonPersonalizedAds?: number } }).adsbygoogle
+          ?.requestNonPersonalizedAds,
+    ),
+  ).toBeUndefined();
+
+  await page.reload();
+  await expect(banner).toBeHidden();
+});
+
+test("serves only non-personalized ads after cookie consent is denied", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "拒否する" }).click();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Cookieの利用について" })).toBeHidden();
+  await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as { adsbygoogle?: { requestNonPersonalizedAds?: number } }).adsbygoogle
+          ?.requestNonPersonalizedAds,
+    ),
+  ).toBe(1);
+});
+
+test("defers to Google's CMP for EEA visitors", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "cf-ipcountry": "DE" });
+  await page.goto("/");
+  await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Cookieの利用について" })).toBeHidden();
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as { adsbygoogle?: { requestNonPersonalizedAds?: number } }).adsbygoogle
+          ?.requestNonPersonalizedAds,
+    ),
+  ).toBeUndefined();
+});

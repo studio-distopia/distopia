@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openConsentSettings } from "#lib/client/consent.svelte.js";
   import { DISCORD_INVITE_LINK } from "#lib/shared/constant.js";
   import { resolve } from "$app/paths";
 
@@ -14,6 +15,7 @@
 
     <a href={resolve("guideline")}>ガイドライン</a>
     <a href={DISCORD_INVITE_LINK} rel="external">お問い合わせ</a>
+    <button type="button" onclick={openConsentSettings}>Cookie設定</button>
   </nav>
   <p>
     Supported by <a href="https://ro80t.com">ro80t</a> · © Distopia
@@ -34,8 +36,16 @@
     gap: 4px 16px;
     margin-bottom: 6px;
   }
-  a {
+  a,
+  button {
     color: rgb(88, 212, 228);
+  }
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
   .footer-fixed {
     width: 100%;

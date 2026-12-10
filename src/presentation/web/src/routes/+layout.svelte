@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { consent, loadConsent } from "#lib/client/consent.svelte.js";
+  import { initSentry } from "#lib/client/sentry.js";
+  import CookieConsent from "#lib/components/CookieConsent.svelte";
   import Footer from "#lib/components/Footer.svelte";
   import Header from "#lib/components/Header.svelte";
   import { beforeNavigate } from "$app/navigation";
   import { updated } from "$app/state";
   import "../app.css";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { Toaster } from "svelte-sonner";
 
   let { children, data } = $props();
@@ -17,9 +20,35 @@
     }
   });
 
+  onMount(() => loadConsent(data.tcfRegion === true));
+
+  // Nothing third-party loads before the visitor chooses. A later change of choice reloads the
+  // page (consent.svelte.ts), so each effect below runs at most once per page load.
+  $effect(() => {
+    if (consent.sentry) initSentry();
+  });
+
+  $effect(() => {
+    if (consent.choice !== "granted") return;
+    // partytown only scans text/partytown scripts at startup; ptupdate picks up the GA ones
+    // rendered below once consent flips.
+    tick().then(() => window.dispatchEvent(new CustomEvent("ptupdate")));
+  });
+
+  // TCF visitors need the AdSense tag up front: it is what shows Google's CMP, and it reads the
+  // TCF consent itself. Everyone else gets it after our banner, non-personalized on refusal.
   // AdSense auto ads inject nodes into the page; loading it before hydration makes Svelte's
   // hydration walk those foreign nodes and throw (HierarchyRequestError on appendChild).
-  onMount(() => {
+  let adsLoaded = false;
+  $effect(() => {
+    if (adsLoaded || !consent.loaded || (!consent.tcf && consent.choice === null)) return;
+    adsLoaded = true;
+    if (!consent.tcf && consent.choice === "denied") {
+      const w = window as unknown as {
+        adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
+      };
+      (w.adsbygoogle ??= []).requestNonPersonalizedAds = 1;
+    }
     const script = document.createElement("script");
     script.async = true;
     script.crossOrigin = "anonymous";
@@ -38,19 +67,21 @@
     window.partytown = { forward: ["dataLayer.push"], debug: "%partytown.debug%" };
   </script>
   <script src="/~partytown/partytown.js?v=%partytown.version%"></script>
-  <script
-    type="text/partytown"
-    src="https://www.googletagmanager.com/gtag/js?id=G-XZSXC8MQPZ"
-  ></script>
-  <script type="text/partytown">
-    window.dataLayer = window.dataLayer || [];
-    function gtag() {
-      dataLayer.push(arguments);
-    }
-    gtag("js", new Date());
+  {#if consent.choice === "granted"}
+    <script
+      type="text/partytown"
+      src="https://www.googletagmanager.com/gtag/js?id=G-XZSXC8MQPZ"
+    ></script>
+    <script type="text/partytown">
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
 
-    gtag("config", "G-XZSXC8MQPZ");
-  </script>
+      gtag("config", "G-XZSXC8MQPZ");
+    </script>
+  {/if}
 </svelte:head>
 
 <Header userData={data.user} />
@@ -58,6 +89,7 @@
   {@render children()}
 </main>
 <Footer />
+<CookieConsent />
 
 <style>
   main {
