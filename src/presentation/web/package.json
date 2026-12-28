@@ -37,7 +37,7 @@
     "@sveltejs/kit": "3.1.1",
     "@sveltejs/load-config": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
-    "@tailwindcss/vite": "4.3.3",
+    "@tailwindcss/vite": "4.3.5",
     "@trivago/prettier-plugin-sort-imports": "6.0.2",
     "@types/jsonwebtoken": "9.0.10",
     "@types/node": "catalog:",
