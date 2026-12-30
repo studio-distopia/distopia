@@ -159,19 +159,15 @@ export class OAuth2 extends Base {
     const data = await this.state.discord.oauth2.fetchGuilds(accessToken);
 
     if (data) {
+      const rows = await this.state.database.guild.findMany(data.map(({ id }) => id));
       const guilds = await Promise.all(
         data.map(
-          async ({
-            id,
-            name,
-            icon,
-            banner,
-            owner,
-            approximate_member_count,
-            approximate_presence_count,
-          }) => {
+          async (
+            { id, name, icon, banner, owner, approximate_member_count, approximate_presence_count },
+            index,
+          ) => {
             const isBotJoined = await this.guild.isBotJoined(id);
-            const isPublic = await this.guild.isPublic(id);
+            const isPublic = Boolean(rows[index]?.public);
             return {
               id,
               name,

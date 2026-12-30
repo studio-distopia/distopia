@@ -70,7 +70,8 @@ async function synthesizeFast(
 
   if (response instanceof Error || !response.ok) {
     if (!(response instanceof Error)) {
-      console.error("[voicevox] fast API unavailable, falling back to the free API", {
+      // warn, not error: an exhausted key (403) is expected and the free API still answers.
+      console.warn("[voicevox] fast API unavailable, falling back to the free API", {
         status: response.status,
         body: await response.text().catch(() => undefined),
       });
