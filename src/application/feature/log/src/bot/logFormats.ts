@@ -15,7 +15,27 @@ import type { LogEmbedField, LogFormat } from "presentation-bot-kit/logging/form
 
 import type { LogField } from "./log";
 
+const EMBED_FIELD_VALUE_MAX = 1024;
+
 type AttachmentCollection = OmitPartialGroupDMChannel<Message<boolean>>["attachments"];
+
+// Signed CDN URLs run ~200 chars each, so a handful of attachments already passes an embed
+// field's 1024-char limit; links that don't fit are counted instead of listed.
+function attachmentLinks(attachments: AttachmentCollection): string {
+  const links = attachments.map((attachment) => `[${attachment.name}](${attachment.url})`);
+  const shown: string[] = [];
+  let length = 0;
+  for (const link of links) {
+    // Room left for the "…他N件" line.
+    if (length + link.length + 1 > EMBED_FIELD_VALUE_MAX - 16) {
+      break;
+    }
+    shown.push(link);
+    length += link.length + 1;
+  }
+  const hidden = links.length - shown.length;
+  return hidden ? [...shown, `…他${hidden}件`].join("\n") : shown.join("\n");
+}
 
 function summarizeAttachments(attachments: AttachmentCollection): {
   image?: string;
@@ -27,17 +47,11 @@ function summarizeAttachments(attachments: AttachmentCollection): {
   const fields: LogEmbedField[] = [];
 
   if (images.size) {
-    fields.push({
-      name: `画像 (${images.size})`,
-      value: images.map((attachment) => `[${attachment.name}](${attachment.url})`).join("\n"),
-    });
+    fields.push({ name: `画像 (${images.size})`, value: attachmentLinks(images) });
   }
 
   if (videos.size) {
-    fields.push({
-      name: `動画 (${videos.size})`,
-      value: videos.map((attachment) => `[${attachment.name}](${attachment.url})`).join("\n"),
-    });
+    fields.push({ name: `動画 (${videos.size})`, value: attachmentLinks(videos) });
   }
 
   return { image: images.first()?.url, fields };

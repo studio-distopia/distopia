@@ -1,6 +1,8 @@
 import { features } from "app-feature-loader/bot";
 import {
+  DiscordAPIError,
   EmbedBuilder,
+  RESTJSONErrorCodes,
   InteractionCallbackResponse,
   InteractionResponse,
   MessageFlags,
@@ -54,6 +56,22 @@ export class InteractionCreateHandler extends BaseHandler<
   };
 
   public override async handle(interaction: Interaction<CacheType>): Promise<void> {
+    try {
+      await this.dispatch(interaction);
+    } catch (error) {
+      // The 3-second token already expired (e.g. the interaction arrived while the bot was
+      // starting up): there is nothing left to answer, so it isn't worth reporting.
+      if (
+        error instanceof DiscordAPIError &&
+        error.code === RESTJSONErrorCodes.UnknownInteraction
+      ) {
+        return;
+      }
+      console.error("[interaction] handler failed", error);
+    }
+  }
+
+  private async dispatch(interaction: Interaction<CacheType>): Promise<void> {
     if (interaction.isChatInputCommand()) {
       const limit = await this.core.ratelimit.getChatInputCommand(interaction.user.id);
 
