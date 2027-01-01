@@ -24,7 +24,7 @@
     "husky": "9.1.7",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "skills": "1.7.4",
+    "skills": "1.12.2",
     "turbo": "2.11.17"
   },
   "peerDependencies": {
