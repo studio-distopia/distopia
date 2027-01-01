@@ -23,7 +23,7 @@
     "infra-discord": "workspace:*",
     "infra-redis": "workspace:*",
     "infra-sentry": "workspace:*",
-    "node-cron": "4.6.0",
+    "node-cron": "4.6.2",
     "presentation-bot-kit": "workspace:*"
   },
   "devDependencies": {
