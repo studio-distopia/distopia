@@ -68,7 +68,7 @@
     "@connectrpc/connect": "catalog:",
     "@connectrpc/connect-node": "catalog:",
     "@discordjs/voice": "catalog:",
-    "@fontsource/inter": "5.3.0",
+    "@fontsource/inter": "6.0.1",
     "@fontsource/open-sans": "5.3.1",
     "@qwik.dev/partytown": "1.0.6",
     "@sentry/cli": "3.8.0",
