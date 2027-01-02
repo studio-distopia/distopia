@@ -57,10 +57,7 @@ export async function updateStatChannels(core: AppCore) {
         );
 
         if (!exists) {
-          await core.state.database.guildSetting.upsert({
-            guildId: setting.guildId,
-            [field]: null,
-          });
+          await core.guild.saveSetting({ guildId: setting.guildId, [field]: null });
         }
       } catch (error) {
         console.error(
@@ -95,7 +92,7 @@ export async function setupStatChannels(
   guildId: string,
   fields: readonly StatChannelField[] = STAT_CHANNEL_FIELDS,
 ) {
-  const setting = await core.state.database.guildSetting.find(guildId);
+  const setting = await core.guild.getSetting(guildId);
 
   for (const field of fields) {
     const channelId = setting?.[field];
@@ -110,7 +107,7 @@ export async function setupStatChannels(
     );
 
     if (channel) {
-      await core.state.database.guildSetting.upsert({ guildId, [field]: channel.id });
+      await core.guild.saveSetting({ guildId, [field]: channel.id });
     }
   }
 }
