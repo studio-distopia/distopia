@@ -462,7 +462,16 @@ export class Guild extends Base {
 
   public async getSetting(guildId: string): Promise<GuildSetting | null> {
     const cached = await this.state.memory.guildSetting.get(guildId);
-    return cached ?? (await this.state.database.guildSetting.find(guildId));
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const setting = await this.state.database.guildSetting.find(guildId);
+    await this.state.memory.guildSetting.set(
+      guildId,
+      setting && { ...setting, createdAt: new Date() },
+    );
+    return setting;
   }
 
   public async saveSetting(input: GuildSettingUpsertInput) {

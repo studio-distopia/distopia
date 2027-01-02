@@ -33,38 +33,42 @@ export type GuildSettingValue = {
 
 const nullableString = z.string().nullable();
 
+// null caches "this guild has no GuildSetting row", so guilds that never saved a setting don't
+// hit Postgres on every message either.
 const GuildSettingValueSchema = z.compile(
-  z.object({
-    guildId: z.string(),
-    actingOwner: nullableString,
-    bumpNotice: z.boolean(),
-    bumpNoticeRole: nullableString,
-    bumpNoticeContent: nullableString,
-    inviteLinkBlock: z.boolean(),
-    welcomeMessageChannel: nullableString,
-    welcomeMessageContent: nullableString,
-    leaveMessageChannel: nullableString,
-    leaveMessageContent: nullableString,
-    statChannelAllMembers: nullableString,
-    statChannelUsers: nullableString,
-    statChannelBots: nullableString,
-    statChannelActiveRate: nullableString,
-    statChannelActiveRateRanking: nullableString,
-    ttsDefaultSpeakerId: z.number().nullable(),
-    ttsSkipCommand: z.string(),
-    ttsSkipUrl: z.boolean(),
-    ttsSkipCodeBlock: z.boolean(),
-    ttsProvider: z.enum(["WebVoiceVox", "SakuraAi"]),
-    ticketCategory: nullableString,
-    ticketRoles: z.array(z.string()),
-    ticketLogChannel: nullableString,
-    createdAt: z.date(),
-  }) satisfies z.ZodType<GuildSettingValue>,
+  z
+    .object({
+      guildId: z.string(),
+      actingOwner: nullableString,
+      bumpNotice: z.boolean(),
+      bumpNoticeRole: nullableString,
+      bumpNoticeContent: nullableString,
+      inviteLinkBlock: z.boolean(),
+      welcomeMessageChannel: nullableString,
+      welcomeMessageContent: nullableString,
+      leaveMessageChannel: nullableString,
+      leaveMessageContent: nullableString,
+      statChannelAllMembers: nullableString,
+      statChannelUsers: nullableString,
+      statChannelBots: nullableString,
+      statChannelActiveRate: nullableString,
+      statChannelActiveRateRanking: nullableString,
+      ttsDefaultSpeakerId: z.number().nullable(),
+      ttsSkipCommand: z.string(),
+      ttsSkipUrl: z.boolean(),
+      ttsSkipCodeBlock: z.boolean(),
+      ttsProvider: z.enum(["WebVoiceVox", "SakuraAi"]),
+      ticketCategory: nullableString,
+      ticketRoles: z.array(z.string()),
+      ticketLogChannel: nullableString,
+      createdAt: z.date(),
+    })
+    .nullable() satisfies z.ZodType<GuildSettingValue | null>,
 );
 
 const TWELVE_HOURS = 12 * 60 * 60;
 
-export class GuildSetting extends ExpiringValue<GuildSettingValue> {
+export class GuildSetting extends ExpiringValue<GuildSettingValue | null> {
   constructor(redis: RedisClient, owner: EphemeralMemoryOwner) {
     super(redis, owner, "guildSetting", TWELVE_HOURS, { schema: GuildSettingValueSchema });
   }

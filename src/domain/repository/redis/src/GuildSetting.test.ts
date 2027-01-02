@@ -45,3 +45,16 @@ test("an entry written by set() is read back by get()", async () => {
 
   expect(await store.get("g")).toEqual(value);
 });
+
+test("a cached missing row (null) is read back as null, not as a cache miss", async () => {
+  const stored = new Map<string, string>();
+  const redis = {
+    set: vi.fn(async (key: string, value: string) => void stored.set(key, value)),
+    get: vi.fn(async (key: string) => stored.get(key) ?? null),
+  } as unknown as RedisClient;
+  const store = new GuildSetting(redis, "bot");
+
+  expect(await store.get("g")).toBeUndefined();
+  await store.set("g", null);
+  expect(await store.get("g")).toBeNull();
+});
